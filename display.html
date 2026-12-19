@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="出席コード">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png">
+<title>出席コード</title>
+<style>
+:root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #dde1e8;
+    --pri: #1f5fbf; --ok: #1e7b45; --okbg: #e3f3e8; --warn: #9a5b00; --warnbg: #fdf1d8;
+    --ng: #b3261e; --ngbg: #fbe4e2; --off: #8a93a3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; cursor: pointer; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 15px; line-height: 1.6; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+  .msg.warn { background: var(--warnbg); color: var(--warn); }
+  .msg.ng { background: var(--ngbg); color: var(--ng); }
+  .msg.info { background: #eef2f8; color: var(--sub); }
+  .chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .s-出 { background: var(--okbg); color: var(--ok); }
+  .s-遅, .s-早 { background: var(--warnbg); color: var(--warn); }
+  .s-欠 { background: var(--ngbg); color: var(--ng); }
+  .s-公 { background: #e6ecf7; color: var(--pri); }
+  .s- { background: #eef0f3; color: var(--off); }
+
+    html, body { height: 100%; }
+    body { background: #0f1b33; color: #fff; display: flex; flex-direction: column; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; font-size: 15px; }
+    .room { font-size: 20px; font-weight: 700; }
+    .sub { opacity: .75; font-size: 13px; }
+    .clock { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; text-align: center; }
+    .ttl { font-size: 16px; letter-spacing: .1em; opacity: .85; }
+    .code { font-size: min(26vh, 30vw); font-weight: 800; letter-spacing: .08em; line-height: 1; margin: 2vh 0; font-variant-numeric: tabular-nums; }
+    .bar { width: min(60vw, 520px); height: 10px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: #6fb3ff; width: 100%; }
+    .left { margin-top: 10px; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .left.soon { color: #ffd76a; font-weight: 700; }
+    .hint { margin-top: 14px; font-size: 15px; opacity: .85; line-height: 1.6; }
+    .now { margin-top: 14px; font-size: 22px; font-weight: 700; color: #ffd76a; min-height: 30px; }
+    .slots { display: flex; gap: 8px; justify-content: center; padding: 12px 12px 18px; flex-wrap: wrap; }
+    .slot { background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 12px; font-size: 13px; text-align: center; }
+    .slot.on { background: #ffd76a; color: #0f1b33; font-weight: 700; }
+    .slot.done { opacity: .4; }
+    .tools { display: flex; gap: 6px; justify-content: flex-end; padding: 0 10px 10px; }
+    :fullscreen .tools { display: none; }
+    .tools button, .tools a { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font-size: 13px; text-decoration: none; }
+    .err { color: #ffb4ab; font-size: 14px; margin-top: 8px; min-height: 18px; }
+    .pick { padding: 24px 18px; max-width: 520px; margin: 0 auto; width: 100%; }
+    .pick h2 { font-size: 18px; margin: 0 0 6px; }
+    .pick a { display: block; background: #fff; color: #0f1b33; border-radius: 12px; padding: 16px; margin: 10px 0; text-decoration: none; font-size: 18px; font-weight: 700; }
+    .pick a small { display: block; font-size: 12px; font-weight: 400; color: #5b6475; margin-top: 2px; }
+    #view { display: none; flex: 1; flex-direction: column; }
+  
+</style>
+</head>
+<body>
+  <div id="cfg"></div>
+  <div id="picker" class="pick" style="display:none"></div>
+  <div id="view">
+    <div class="top">
+      <div><div class="room" id="roomName">－</div><div class="sub" id="date"></div></div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+    <div class="main">
+      <div class="ttl" id="ttl">出席コード</div>
+      <div class="code" id="code">----</div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="left" id="left"></div>
+      <div class="hint" id="hint"></div>
+      <div class="now" id="now"></div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="slots" id="slots"></div>
+    <div class="tools"><a id="change" href="#">教室を変える</a><button id="fs">全画面</button></div>
+  </div>
+
+<script>
+  // 出欠システム（Google Apps Script）の公開URL。拠点ごとに書き換える
+  var EXEC = 'https://script.google.com/macros/s/AKfycbw4hrJodDSyb2_KCGkkvuAcOnlk60-yvrDL5rj0KP3-O4dhGZVUH1zgjZgPvRxBqJTu/exec';
+
+  // 管理キー（k）と教室（r）は # 以降で受け取る（# 以降はこのページのサーバーに送られない）
+  var HP = new URLSearchParams(location.hash.slice(1));
+  var AK = HP.get('k');
+  try { if (AK) localStorage.setItem('attend_k', AK); else AK = localStorage.getItem('attend_k'); } catch (e) { }
+  if (AK && !HP.get('k')) { HP.set('k', AK); history.replaceState(null, '', '#' + HP.toString()); }
+  var cfgEl = document.getElementById('cfg');
+  cfgEl.dataset.key = AK || ''; cfgEl.dataset.room = HP.get('r') || ''; cfgEl.dataset.base = '';
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  // Googleのログイン情報を送らずにデータだけやり取りする（google.script.run と同じ書き方で呼べるようにする）
+  function api(q) {
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify(q), credentials: 'omit', redirect: 'follow' })
+      .then(function (res) { if (!res.ok) throw new Error('通信エラー（' + res.status + '）'); return res.json(); });
+  }
+  function runner(ok, ng) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (h) { return runner(h, ng); };
+      if (name === 'withFailureHandler') return function (h) { return runner(ok, h); };
+      return function () {
+        var args = [].slice.call(arguments);
+        api({ fn: 'admin', name: name, args: args }).then(function (r) {
+          if (r.err) throw new Error(r.err);
+          if (r.site) document.querySelectorAll('.site-name').forEach(function (e) { e.textContent = r.site; });
+          if (ok) ok(r.v);
+        }).catch(function (e) { if (ng) ng(e); else alert(e.message || e); });
+      };
+    } });
+  }
+  var google = { script: { run: runner(null, null) } };
+
+  var C = document.getElementById('cfg').dataset;
+  var cfg = null, offset = 0, lastCounter = -1, useServer = !(window.crypto && crypto.subtle && window.TextEncoder);
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function mm(m) { return Math.floor(m / 60) + ':' + pad(m % 60); }
+  function link(room) { return 'display.html#k=' + encodeURIComponent(C.key) + (room ? '&r=' + encodeURIComponent(room) : ''); }
+
+  async function hmacCode(secret, counter) {
+    var enc = new TextEncoder();
+    var k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    var b = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(String(counter))));
+    var n = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+    return ('0000' + (n % 10000)).slice(-4);
+  }
+
+  function showPicker(r) {
+    var h = '<h2>' + esc(r.site) + '</h2><div class="sub">コードを出す場所を選んでください（この画面をブックマークすると次回から選ばずに開けます）</div>';
+    r.rooms.forEach(function (x) {
+      h += '<a href="' + esc(link(x.id)) + '">' + esc(x.name) + '<small>' + (x.type === '登下校' ? '登校・下校の登録用' : '授業の出席用（先生が読み上げる）') + '</small></a>';
+    });
+    $('picker').innerHTML = h; $('picker').style.display = 'block'; $('view').style.display = 'none';
+  }
+
+  function init() {
+    google.script.run.withSuccessHandler(function (r) {
+      if (r.pick) { cfg = null; showPicker(r); return; }
+      cfg = r; offset = r.serverNow - Date.now(); lastCounter = -1;
+      $('picker').style.display = 'none'; $('view').style.display = 'flex';
+      $('roomName').textContent = r.room.name;
+      $('date').textContent = r.site + '　' + r.dateLabel + (r.note ? '　' + r.note : '');
+      var gate = r.room.type === '登下校';
+      $('ttl').textContent = gate ? '登校・下校コード' : '出席コード';
+      $('hint').textContent = gate ? 'スマホの登録画面にこの数字を入れて「登校」か「下校」を押してください'
+        : 'この数字を生徒に伝えてください。' + Math.round(r.interval / 60 * 10) / 10 + '分ごとに変わります（' + (r.prev ? '切り替わった直後は前の数字も使えます' : '前の数字は使えません') + '）';
+      $('err').textContent = '';
+    }).withFailureHandler(function (e) { $('err').textContent = '接続できません：' + (e && e.message || e); }).apiDisplayInit(C.key, C.room);
+  }
+
+  function updateCode(counter) {
+    if (useServer) {
+      google.script.run.withSuccessHandler(function (r) { $('code').textContent = r.code; offset = r.serverNow - Date.now(); })
+        .withFailureHandler(function () { $('err').textContent = 'コードを取得できません。'; }).apiDisplayCode(C.key, cfg.room.id);
+    } else {
+      hmacCode(cfg.secret, counter).then(function (c) { $('code').textContent = c; })
+        .catch(function () { useServer = true; updateCode(counter); });
+    }
+  }
+
+  function tick() {
+    if (!cfg) return;
+    var ms = Date.now() + offset, j = new Date(ms + 9 * 3600000); // 日本時間
+    $('clock').textContent = pad(j.getUTCHours()) + ':' + pad(j.getUTCMinutes()) + ':' + pad(j.getUTCSeconds());
+    var sec = ms / 1000, counter = Math.floor(sec / cfg.interval);
+    if (counter !== lastCounter) { lastCounter = counter; updateCode(counter); }
+    var left = Math.ceil(cfg.interval - (sec % cfg.interval));
+    $('bar').style.width = (left / cfg.interval * 100) + '%';
+    $('left').textContent = 'あと ' + left + ' 秒で次の数字';
+    $('left').className = left <= 10 ? 'left soon' : 'left';
+
+    var t = j.getUTCHours() * 60 + j.getUTCMinutes(), on = null, h = '';
+    cfg.slots.forEach(function (s) { if (t >= s.start - cfg.open && t <= s.end) on = s; });
+    cfg.slots.forEach(function (s) {
+      var cls = s === on ? 'slot on' : (t > s.end ? 'slot done' : 'slot');
+      h += '<div class="' + cls + '">' + esc(s.slot) + '<br>' + mm(s.start) + '〜' + mm(s.end) + '</div>';
+    });
+    $('slots').innerHTML = h;
+    $('now').textContent = cfg.room.type === '登下校' ? '' :
+      (on ? on.slot + (on.subject && on.subject !== on.slot ? '（' + on.subject + '）' : '') + ' 受付中' : (cfg.slots.length ? 'いまは授業の受付時間外です' : '今日は授業はありません'));
+  }
+
+  $('fs').onclick = function () { var el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); };
+  $('change').href = link('');
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { }
+  init();
+  setInterval(tick, 250);
+  setInterval(init, 10 * 60 * 1000);
+</script>
+</body>
+</html>
