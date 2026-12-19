@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="出席登録">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<title>出席登録</title>
+<style>
+:root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #dde1e8;
+    --pri: #1f5fbf; --ok: #1e7b45; --okbg: #e3f3e8; --warn: #9a5b00; --warnbg: #fdf1d8;
+    --ng: #b3261e; --ngbg: #fbe4e2; --off: #8a93a3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; cursor: pointer; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 15px; line-height: 1.6; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+  .msg.warn { background: var(--warnbg); color: var(--warn); }
+  .msg.ng { background: var(--ngbg); color: var(--ng); }
+  .msg.info { background: #eef2f8; color: var(--sub); }
+  .chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .s-出 { background: var(--okbg); color: var(--ok); }
+  .s-遅, .s-早 { background: var(--warnbg); color: var(--warn); }
+  .s-欠 { background: var(--ngbg); color: var(--ng); }
+  .s-公 { background: #e6ecf7; color: var(--pri); }
+  .s- { background: #eef0f3; color: var(--off); }
+
+    header { background: var(--pri); color: #fff; padding: 16px 16px 20px; }
+    .site { font-size: 13px; opacity: .85; }
+    .name { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .now { font-size: 18px; font-weight: 700; line-height: 1.5; }
+    .now small { display: block; font-size: 13px; font-weight: 400; color: var(--sub); }
+    .code { width: 100%; font-size: 44px; letter-spacing: .4em; text-align: center; padding: 10px 0 10px .4em;
+      border: 2px solid var(--line); border-radius: 12px; font-weight: 700; }
+    .code:focus { outline: none; border-color: var(--pri); }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn.wide { width: 100%; margin-top: 12px; padding: 18px 8px; font-size: 19px; }
+    .hint { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
+    .btn { padding: 16px 8px; border-radius: 12px; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-size: 17px; font-weight: 700; }
+    .btn.primary { background: var(--pri); color: #fff; }
+    .btn:disabled { opacity: .45; }
+    table.list { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .list td { padding: 9px 4px; border-top: 1px solid var(--line); }
+    .list tr:first-child td { border-top: none; }
+    .list .t { color: var(--sub); font-size: 13px; white-space: nowrap; }
+    .list td:last-child { text-align: right; }
+    .hk { background: #eef4ff; border: 1px solid #b9cdf3; border-radius: 12px; margin: 12px; padding: 12px 14px; }
+    .hk .tt { font-weight: 700; font-size: 15px; color: #1a4fa0; }
+    .hk .td { font-weight: 700; font-size: 17px; margin-top: 6px; }
+    .hk ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
+    .hk li { padding: 5px 0; border-top: 1px solid #d6e2f8; }
+    .hk li:first-child { border-top: none; }
+    .hk .hint { margin-top: 6px; }
+    .hk li.now { font-weight: 700; font-size: 16px; }
+    .sat { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .sat .q { font-weight: 700; font-size: 15px; }
+    .sat .ch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .sat .ch button { padding: 14px 4px; border-radius: 10px; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-weight: 700; font-size: 16px; }
+    .sat .ch button.on { background: var(--pri); color: #fff; }
+    .sat .ch button:disabled { opacity: .45; }
+    .sat .ans { margin-top: 8px; font-weight: 700; color: var(--ok); }
+    .hk .tg { display: inline-block; background: #1a4fa0; color: #fff; border-radius: 6px; padding: 1px 7px; margin-right: 6px; font-size: 12px; vertical-align: 1px; }
+    .ntc { background: #fff8e6; border: 1px solid #f2d48a; border-radius: 12px; margin: 12px; padding: 12px 14px; }
+    .ntc .tt { font-weight: 700; font-size: 16px; }
+    .ntc .bd { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-top: 6px; }
+    .ntc .ab { margin-top: 10px; }
+    .ntc .ab button { width: 100%; padding: 12px; border-radius: 10px; border: 2px solid var(--ng); background: #fff; color: var(--ng); font-weight: 700; font-size: 16px; }
+    .ntc .ab .done { color: var(--ok); font-weight: 700; }
+    .cheer { list-style: none; padding: 0; margin: 4px 0 0; }
+    .cheer li { position: relative; padding: 10px 4px 10px 28px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.55; }
+    .cheer li:first-child { border-top: none; }
+    .cheer li::before { content: '★'; position: absolute; left: 4px; top: 10px; color: #f2b01e; }
+  
+</style>
+</head>
+<body>
+  <header>
+    <div class="site"><span id="site"></span>　出席登録</div>
+    <div id="name" class="name">読み込み中…</div>
+  </header>
+  <div id="notices"></div>
+  <div id="honko"></div>
+
+  <section class="card">
+    <div class="label" id="date">今日</div>
+    <div class="now" id="now">－</div>
+    <div id="sat"></div>
+  </section>
+
+  <section class="card">
+    <label class="label" for="code">4桁のコード</label>
+    <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <div class="hint">教室では先生が言う数字、登校・下校は登下校の場所に出ている数字を入れます。数字は1分ごとに変わります。</div>
+    <button id="inBtn" class="btn primary wide">授業に出席</button>
+    <div class="btns">
+      <button id="arrBtn" class="btn">登校</button>
+      <button id="outBtn" class="btn">下校</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <div class="label">今日の記録</div>
+    <table class="list" id="today"></table>
+  </section>
+
+  <section class="card" id="cheerCard" hidden>
+    <div class="label">がんばりメッセージ <span id="asOf"></span></div>
+    <ul class="cheer" id="cheer"></ul>
+  </section>
+
+<script>
+  // 出欠システム（Google Apps Script）の公開URL。拠点ごとに書き換える
+  var EXEC = '__EXEC__';
+
+  // キーはURLの # 以降で受け取る（# 以降はこのページのサーバーに送られない）
+  var m = location.hash.match(/(?:^#|&)s=([0-9a-zA-Z]{8,64})/);
+  var S = m ? m[1] : null;
+  try {
+    if (S) localStorage.setItem('attend_s__NS__', S);
+    else S = localStorage.getItem('attend_s__NS__');
+  } catch (e) { }
+  if (S && !m) history.replaceState(null, '', '#s=' + S); // ホーム画面に追加したときもキーが残るように
+
+  // Googleのログイン情報を送らずにデータだけやり取りする（text/plain なので事前確認の通信も不要）
+  function api(q) {
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify(q), credentials: 'omit', redirect: 'follow' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+  }
+
+    function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function lbl(a, b) { return a === b || !b ? a : a + '　' + b; }
+  function busy(b) { $('inBtn').disabled = b; $('arrBtn').disabled = b; $('outBtn').disabled = b; }
+  function showMsg(text, kind) { var m = $('msg'); m.className = 'msg show ' + (kind || 'info'); m.textContent = text; }
+  function fail(e) { busy(false); showMsg('通信できませんでした。電波の良い場所でもう一度ためしてください。（' + (e && e.message || e) + '）', 'ng'); }
+
+  function render(t) {
+    $('date').textContent = t.dateLabel;
+    var now = '';
+    if (t.current) {
+      now = esc(lbl(t.current.slot, t.current.subject)) + (t.current.done ? '　<span class="chip s-出">登録済み</span>' : '　<span class="chip s-公">受付中</span>') +
+        '<small>' + esc(t.current.time) + '</small>';
+    } else if (t.next) {
+      now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始（' + esc(t.next.openAt) + ' から登録できます）</small>';
+    } else if (t.sat) {
+      now = '今日はサタデーコースの日です' + '<small>来たら「登校」を登録してね' + (t.note ? '（' + esc(t.note) + '）' : '') + '</small>';
+    } else if (t.free) {
+      now = '今日は自由登校日です' + '<small>来たら「登校」を登録してね' + (t.note ? '（' + esc(t.note) + '）' : '') + '</small>';
+    } else if (!t.schoolDay) {
+      var td = hkToday();
+      now = td && spOf(td).length ? '今日は ' + esc(spOf(td).join('・')) + ' の日です'
+        : td && hkOf(td).length ? '今日はサポート校の授業はありません<small>本校の ' + esc(hkOf(td).join('・')) + ' の日です</small>'
+        : '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    } else {
+      now = '今日の授業はすべて終わりました';
+    }
+    $('now').innerHTML = now;
+    renderSat(t.sat);
+
+    var h = '<tr><td>登校</td><td class="t"></td><td>' + (t.inTime ? '<span class="chip s-出">' + esc(t.inTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
+    t.rows.forEach(function (r) {
+      h += '<tr><td>' + esc(lbl(r.slot, r.subject)) + '</td><td class="t">' + esc(r.time) + '</td><td><span class="chip s-' + esc(r.status) + '">' + esc(r.label) + '</span></td></tr>';
+    });
+    h += '<tr><td>下校</td><td class="t"></td><td>' + (t.outTime ? '<span class="chip s-">' + esc(t.outTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
+    $('today').innerHTML = h;
+  }
+
+  // 予定（2週間先まで）。サポート校の予定（理解度試験・サタデーコース）と、本校の予定（スクーリング・単位認定試験）に分けて出す
+  var HK = [];
+  function hkOf(d) { return d.honko || d.types.filter(function (x) { return x !== 'サタデーコース' && x !== '試験（理解度）'; }); }
+  function spOf(d) { return d.support || d.types.filter(function (x) { return x === 'サタデーコース' || x === '試験（理解度）'; }); }
+  function hkToday() { return HK.filter(function (d) { return d.today; })[0] || null; }
+  function renderHonko(list) {
+    list = list || [];
+    var block = function (title, pick, hint) {
+      var days = list.filter(function (d) { return pick(d).length; });
+      if (!days.length) return '';
+      // 日付ごとに1行。今日の行だけ「今日」の印を付けて太字にする
+      return '<section class="hk"><div class="tt">' + title + '（2週間先まで）</div><ul>' +
+        days.map(function (d) {
+          return '<li' + (d.today ? ' class="now"' : '') + '>' + (d.today ? '<span class="tg">今日</span>' : '') +
+            esc(d.label) + '　' + esc(pick(d).join('・')) + '</li>';
+        }).join('') + '</ul>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</section>';
+    };
+    $('honko').innerHTML = block('サポート校の予定', spOf, '') +
+      block('本校の予定', hkOf, '時間・場所などくわしいことは、本校からの案内で確認してください。');
+  }
+
+  // サタデーコースの日：当日の締切まで「欠席・午前登校・午後登校」を選んでもらう（締切までは選び直せる）
+  function renderSat(a) {
+    if (!a) { $('sat').innerHTML = ''; return; }
+    var h = '<div class="sat"><div class="q">今日の予定を教えてください</div>';
+    if (a.open) {
+      h += '<div class="ch">' + a.choices.map(function (c) {
+        return '<button data-sat="' + esc(c) + '"' + (c === a.answer ? ' class="on"' : '') + '>' + esc(c) + '</button>';
+      }).join('') + '</div>';
+      h += a.answer ? '<div class="ans">「' + esc(a.answer) + '」で受け付けています' + (a.by ? '（' + esc(a.by) + 'から）' : '') + '</div>' +
+        '<div class="hint">' + esc(a.deadline) + ' までは選び直せます。</div>'
+        : '<div class="hint">' + esc(a.deadline) + ' までに選んでください。</div>';
+    } else {
+      h += a.answer ? '<div class="ans">「' + esc(a.answer) + '」で受け付けました' + (a.by ? '（' + esc(a.by) + 'から）' : '') + '</div>'
+        : '<div class="hint">回答の時間（' + esc(a.deadline) + ' まで）は終わりました。</div>';
+    }
+    $('sat').innerHTML = h + '</div>';
+    $('sat').querySelectorAll('[data-sat]').forEach(function (b) {
+      b.onclick = function () {
+        var c = b.dataset.sat;
+        if (c === a.answer) return;
+        if (!confirm('「' + c + '」で送りますか？')) return;
+        $('sat').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        api({ fn: 'sat', s: S, choice: c }).then(function (r) {
+          if (r.today) render(r.today);
+          else renderSat(a);
+          alert(r.msg);
+        }).catch(function (e) { renderSat(a); fail(e); });
+      };
+    });
+  }
+
+  function renderNotices(list) {
+    $('notices').innerHTML = (list || []).map(function (n) {
+      var ab = '';
+      if (n.absent) ab = '<div class="ab">' + (n.absent.done ? '<div class="done">欠席の連絡を受け付けました' + (n.absent.by ? '（' + esc(n.absent.by) + 'から）' : '') + '</div>'
+        : n.absent.open ? '<button data-ab="' + esc(n.id) + '">欠席</button><div class="hint">連絡は ' + esc(n.absent.deadline) + ' まで</div>'
+        : '<div class="hint">連絡の締切（' + esc(n.absent.deadline) + '）を過ぎました</div>') + '</div>';
+      return '<section class="ntc"><div class="tt">' + esc(n.title) + '</div><div class="bd">' + esc(n.body) + '</div>' + ab + '</section>';
+    }).join('');
+    $('notices').querySelectorAll('[data-ab]').forEach(function (b) {
+      b.onclick = function () { if (!confirm('欠席の連絡をしますか？')) return; b.disabled = true; absent(b.dataset.ab); };
+    });
+  }
+  function absent(id) {
+    api({ fn: 'absent', s: S, id: id }).then(function (r) { if (r.notices) renderNotices(r.notices); alert(r.msg); }).catch(fail);
+  }
+
+  function renderCheer(c) {
+    if (!c || !c.msgs || !c.msgs.length) return;
+    $('cheerCard').hidden = false;
+    $('asOf').textContent = c.asOf ? '（' + c.asOf + '）' : '';
+    $('cheer').innerHTML = c.msgs.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
+  }
+
+  function load() {
+    api({ fn: 'init', s: S }).then(function (r) {
+      if (r.site) $('site').textContent = r.site;
+      if (!r.ok) { $('name').textContent = ''; busy(true); showMsg(r.msg, 'ng'); return; }
+      $('name').textContent = r.name + ' さん';
+      HK = r.honko || [];
+      render(r.today);
+      renderCheer(r.cheer);
+      renderNotices(r.notices);
+      renderHonko(HK);
+    }).catch(fail);
+  }
+
+  function tap(action) {
+    var code = $('code').value.replace(/\D/g, '');
+    if (code.length !== 4) { showMsg('4桁のコードを入力してください。', 'ng'); $('code').focus(); return; }
+    if (action === 'out' && !confirm('下校を記録しますか？')) return;
+    busy(true); showMsg('送信中…', 'info');
+    api({ fn: 'tap', s: S, action: action, code: code }).then(function (r) {
+      busy(false);
+      showMsg(r.msg, r.ok ? r.kind : 'ng');
+      if (r.ok) { $('code').value = ''; render(r.today); }
+    }).catch(fail);
+  }
+
+  $('inBtn').onclick = function () { tap('in'); };
+  $('arrBtn').onclick = function () { tap('arrive'); };
+  $('outBtn').onclick = function () { tap('out'); };
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') tap('in'); });
+  if (S) { load(); setInterval(load, 5 * 60 * 1000); }
+  else { $('name').textContent = ''; busy(true); showMsg('配られた自分専用のQRコードを、スマホのカメラで読み取って開いてください。', 'info'); }
+</script>
+</body>
+</html>
