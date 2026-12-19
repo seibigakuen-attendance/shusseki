@@ -129,22 +129,26 @@
   function showMsg(text, kind) { var m = $('msg'); m.className = 'msg show ' + (kind || 'info'); m.textContent = text; }
   function fail(e) { showMsg('通信できませんでした。しばらくしてからもう一度開いてください。（' + (e && e.message || e) + '）', 'ng'); }
 
-  // 本校の予定（スクーリング・試験）。サポート校の出欠とは別に、予定があることだけを知らせる
+  // 予定（2週間先まで）。サポート校の予定（理解度試験・サタデーコース）と、本校の予定（スクーリング・単位認定試験）に分けて出す
   var HK = [];
+  function hkOf(d) { return d.honko || d.types.filter(function (x) { return x !== 'サタデーコース' && x !== '試験（理解度）'; }); }
+  function spOf(d) { return d.support || d.types.filter(function (x) { return x === 'サタデーコース' || x === '試験（理解度）'; }); }
   function hkToday() { return HK.filter(function (d) { return d.today; })[0] || null; }
   function renderHonko(list) {
-    if (!list || !list.length) { $('honko').innerHTML = ''; return; }
-    // 日付ごとに1行。今日の行だけ「今日」の印を付けて太字にする（先の予定と混ざって読めないように）
-    // サタデーコース（校舎で行う）が入っているときは「これからの予定」とする
-    var onlyHonko = list.every(function (d) { return d.types.every(function (x) { return x !== 'サタデーコース'; }); });
-    $('honko').innerHTML = '<section class="hk"><div class="tt">' + (onlyHonko ? '本校の予定' : 'これからの予定') + '（2週間先まで）</div><ul>' +
-      list.map(function (d) {
-        return '<li' + (d.today ? ' class="now"' : '') + '>' + (d.today ? '<span class="tg">今日</span>' : '') +
-          esc(d.label) + '　' + esc(d.types.join('・')) + '</li>';
-      }).join('') + '</ul>' +
-      '<div class="hint">' + (onlyHonko ? '' : 'サタデーコースは、この校舎で行います。') + 'スクーリング・試験の時間・場所などくわしいことは、本校からの案内で確認してください。</div></section>';
+    list = list || [];
+    var block = function (title, pick, hint) {
+      var days = list.filter(function (d) { return pick(d).length; });
+      if (!days.length) return '';
+      // 日付ごとに1行。今日の行だけ「今日」の印を付けて太字にする
+      return '<section class="hk"><div class="tt">' + title + '（2週間先まで）</div><ul>' +
+        days.map(function (d) {
+          return '<li' + (d.today ? ' class="now"' : '') + '>' + (d.today ? '<span class="tg">今日</span>' : '') +
+            esc(d.label) + '　' + esc(pick(d).join('・')) + '</li>';
+        }).join('') + '</ul>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</section>';
+    };
+    $('honko').innerHTML = block('サポート校の予定', spOf, '') +
+      block('本校の予定', hkOf, '時間・場所などくわしいことは、本校からの案内で確認してください。');
   }
-
 
   // サタデーコースの日：当日の締切まで「欠席・午前登校・午後登校」を選んでもらう（締切までは選び直せる）
   function renderSat(a) {
@@ -200,8 +204,12 @@
     else if (t.free) now = '今日は自由登校日です' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.current) now = '今は ' + esc(lbl(t.current.slot, t.current.subject)) + '<small>' + esc(t.current.time) + '</small>';
     else if (t.next) now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始</small>';
-    else if (!t.schoolDay) now = hkToday() ? '今日はサポート校の授業はありません<small>本校の ' + esc(hkToday().types.join('・')) + ' の日です</small>'
-      : '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    else if (!t.schoolDay) {
+      var td = hkToday();
+      now = td && spOf(td).length ? '今日は ' + esc(spOf(td).join('・')) + ' の日です'
+        : td && hkOf(td).length ? '今日はサポート校の授業はありません<small>本校の ' + esc(hkOf(td).join('・')) + ' の日です</small>'
+        : '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    }
     else now = '今日の授業は終わりました';
     $('now').innerHTML = now;
     renderSat(t.sat);

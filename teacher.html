@@ -100,7 +100,7 @@
       </div>
       <div class="tools row" style="margin-left:auto">
         <button id="ntcBtn">お知らせ</button>
-        <button id="hkBtn">本校予定</button>
+        <button id="hkBtn">予定</button>
         <button id="chgBtn">変更</button>
         <button id="reload">再読み込み</button>
         <button id="fin" class="pri">この日を確定して集計</button>
@@ -153,8 +153,8 @@
 
   <div class="chg" id="hk">
     <div class="in">
-      <h2>本校の予定（スクーリング・試験） <button id="hkClose">閉じる</button></h2>
-      <div class="sub" style="margin:-4px 0 10px">生徒・保護者の画面に「この日は本校の予定がある」と表示します。サポート校の出欠には数えません。</div>
+      <h2>予定（本校・サポート校） <button id="hkClose">閉じる</button></h2>
+      <div class="sub" style="margin:-4px 0 10px">生徒・保護者の画面に、2週間先までの予定を「サポート校の予定」「本校の予定」に分けて表示します。出欠には数えません（サタデーコースの日だけは、対象クラスの登校を記録し、当日9:40まで欠席・午前登校・午後登校の回答を受け付けます）。</div>
       <div class="f"><div class="lb">種類</div><div class="seg" id="hType"></div></div>
       <div class="f"><div class="lb">日付（数日続くときは終わりの日も）</div>
         <div class="row2"><div><div class="lb">はじめ</div><input type="date" id="hFrom"></div><div><div class="lb">おわり（1日だけなら空欄）</div><input type="date" id="hUntil"></div></div></div>
@@ -241,7 +241,7 @@
 
   function render() {
     $('info').textContent = data.dateLabel + (data.finalized ? '　確定済み' : '　未確定') + (data.date === data.today ? '（今日・1分ごとに自動更新）' : '') +
-      (data.honko && data.honko.length ? '　｜本校：' + data.honko.join('・') : '');
+      (data.honko && data.honko.length ? '　｜予定：' + data.honko.join('・') : '');
     var h = '';
     if (!data.classes.length) h = '<div class="card">在籍中の生徒がいません。</div>';
     data.classes.forEach(function (c, ci) {
@@ -430,7 +430,7 @@
   };
   $('ntcClose').onclick = function () { $('ntc').classList.remove('show'); load(); };
 
-  /* ---- 本校の予定（スクーリング・試験） ---- */
+  /* ---- 予定（本校：スクーリング・単位認定試験／サポート校：理解度試験・サタデーコース） ---- */
   var HKT = '';
   function hMsg(t, k) { var m = $('hMsg'); m.className = t ? 'msg show ' + (k || 'info') : 'msg'; m.textContent = t || ''; }
   function hList(r) {
@@ -450,7 +450,10 @@
     $('hk').classList.add('show'); hMsg('読み込み中…'); $('hList').innerHTML = '';
     google.script.run.withSuccessHandler(function (r) {
       hMsg(''); HKT = '';
-      $('hType').innerHTML = r.types.map(function (t) { return '<button data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+      var btn = function (t) { return '<button data-v="' + esc(t) + '">' + esc(t) + '</button>'; };
+      $('hType').innerHTML = r.groups ? r.groups.map(function (g) {
+        return '<div class="lb" style="width:100%;margin-top:4px">' + esc(g.name) + '</div>' + g.types.map(btn).join('');
+      }).join('') : r.types.map(btn).join('');
       $('hType').querySelectorAll('button').forEach(function (b) {
         b.onclick = function () { $('hType').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); HKT = b.dataset.v; };
       });
