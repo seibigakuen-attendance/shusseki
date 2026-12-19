@@ -10,38 +10,156 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>出席登録</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #f5f6f8; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-  .msg { padding: 32px 20px; color: #1d2433; line-height: 1.7; }
-  .msg h1 { font-size: 20px; margin: 0 0 8px; }
-  .msg a { color: #1f5fbf; }
+:root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #dde1e8;
+    --pri: #1f5fbf; --ok: #1e7b45; --okbg: #e3f3e8; --warn: #9a5b00; --warnbg: #fdf1d8;
+    --ng: #b3261e; --ngbg: #fbe4e2; --off: #8a93a3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; cursor: pointer; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 15px; line-height: 1.6; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+  .msg.warn { background: var(--warnbg); color: var(--warn); }
+  .msg.ng { background: var(--ngbg); color: var(--ng); }
+  .msg.info { background: #eef2f8; color: var(--sub); }
+  .chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .s-出 { background: var(--okbg); color: var(--ok); }
+  .s-遅, .s-早 { background: var(--warnbg); color: var(--warn); }
+  .s-欠 { background: var(--ngbg); color: var(--ng); }
+  .s-公 { background: #e6ecf7; color: var(--pri); }
+  .s- { background: #eef0f3; color: var(--off); }
+
+    header { background: var(--pri); color: #fff; padding: 16px 16px 20px; }
+    .site { font-size: 13px; opacity: .85; }
+    .name { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .now { font-size: 18px; font-weight: 700; line-height: 1.5; }
+    .now small { display: block; font-size: 13px; font-weight: 400; color: var(--sub); }
+    .code { width: 100%; font-size: 44px; letter-spacing: .4em; text-align: center; padding: 10px 0 10px .4em;
+      border: 2px solid var(--line); border-radius: 12px; font-weight: 700; }
+    .code:focus { outline: none; border-color: var(--pri); }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn.wide { width: 100%; margin-top: 12px; padding: 18px 8px; font-size: 19px; }
+    .hint { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
+    .btn { padding: 16px 8px; border-radius: 12px; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-size: 17px; font-weight: 700; }
+    .btn.primary { background: var(--pri); color: #fff; }
+    .btn:disabled { opacity: .45; }
+    table.list { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .list td { padding: 9px 4px; border-top: 1px solid var(--line); }
+    .list tr:first-child td { border-top: none; }
+    .list .t { color: var(--sub); font-size: 13px; white-space: nowrap; }
+    .list td:last-child { text-align: right; }
+  
 </style>
 </head>
 <body>
-<div class="msg" id="msg" hidden></div>
+    <header>
+    <div class="site"><span id="site"></span>　出席登録</div>
+    <div id="name" class="name">読み込み中…</div>
+  </header>
+
+  <section class="card">
+    <div class="label" id="date">今日</div>
+    <div class="now" id="now">－</div>
+  </section>
+
+  <section class="card">
+    <label class="label" for="code">4桁のコード</label>
+    <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <div class="hint">教室では先生が言う数字、登校・下校は登下校の場所に出ている数字を入れます。数字は1分ごとに変わります。</div>
+    <button id="inBtn" class="btn primary wide">授業に出席</button>
+    <div class="btns">
+      <button id="arrBtn" class="btn">登校</button>
+      <button id="outBtn" class="btn">下校</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <div class="label">今日の記録</div>
+    <table class="list" id="today"></table>
+  </section>
+
 <script>
   // 出欠システム（Google Apps Script）の公開URL。拠点ごとに書き換える
   var EXEC = 'https://script.google.com/macros/s/AKfycbw4hrJodDSyb2_KCGkkvuAcOnlk60-yvrDL5rj0KP3-O4dhGZVUH1zgjZgPvRxBqJTu/exec';
 
   // 生徒のキーはURLの # 以降で受け取る（# 以降はこのページのサーバーに送られない）
   var m = location.hash.match(/(?:^#|&)s=([0-9a-zA-Z]{8,64})/);
-  var key = m ? m[1] : null;
+  var S = m ? m[1] : null;
   try {
-    if (key) localStorage.setItem('attend_s', key);
-    else key = localStorage.getItem('attend_s');
+    if (S) localStorage.setItem('attend_s', S);
+    else S = localStorage.getItem('attend_s');
   } catch (e) { }
+  if (S && !m) history.replaceState(null, '', '#s=' + S); // ホーム画面に追加したときもキーが残るように
 
-  if (key) {
-    var f = document.createElement('iframe');
-    f.src = EXEC + '?s=' + encodeURIComponent(key);
-    f.title = '出席登録';
-    document.body.appendChild(f);
-    if (!m) history.replaceState(null, '', '#s=' + key); // ホーム画面に追加したときもキーが残るように
-  } else {
-    var box = document.getElementById('msg');
-    box.hidden = false;
-    box.innerHTML = '<h1>出席登録</h1>配られた自分専用のQRコードを、スマホのカメラで読み取って開いてください。';
+  // Googleのログイン情報を送らずにデータだけやり取りする（text/plain なので事前確認の通信も不要）
+  function api(q) {
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify(q), credentials: 'omit', redirect: 'follow' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
   }
+
+    function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function lbl(a, b) { return a === b || !b ? a : a + '　' + b; }
+  function busy(b) { $('inBtn').disabled = b; $('arrBtn').disabled = b; $('outBtn').disabled = b; }
+  function showMsg(text, kind) { var m = $('msg'); m.className = 'msg show ' + (kind || 'info'); m.textContent = text; }
+  function fail(e) { busy(false); showMsg('通信できませんでした。電波の良い場所でもう一度ためしてください。（' + (e && e.message || e) + '）', 'ng'); }
+
+  function render(t) {
+    $('date').textContent = t.dateLabel;
+    var now = '';
+    if (t.current) {
+      now = esc(lbl(t.current.slot, t.current.subject)) + (t.current.done ? '　<span class="chip s-出">登録済み</span>' : '　<span class="chip s-公">受付中</span>') +
+        '<small>' + esc(t.current.time) + '</small>';
+    } else if (t.next) {
+      now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始（' + esc(t.next.openAt) + ' から登録できます）</small>';
+    } else if (!t.schoolDay) {
+      now = '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    } else {
+      now = '今日の授業はすべて終わりました';
+    }
+    $('now').innerHTML = now;
+
+    var h = '<tr><td>登校</td><td class="t"></td><td>' + (t.inTime ? '<span class="chip s-出">' + esc(t.inTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
+    t.rows.forEach(function (r) {
+      h += '<tr><td>' + esc(lbl(r.slot, r.subject)) + '</td><td class="t">' + esc(r.time) + '</td><td><span class="chip s-' + esc(r.status) + '">' + esc(r.label) + '</span></td></tr>';
+    });
+    h += '<tr><td>下校</td><td class="t"></td><td>' + (t.outTime ? '<span class="chip s-">' + esc(t.outTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
+    $('today').innerHTML = h;
+  }
+
+  function load() {
+    api({ fn: 'init', s: S }).then(function (r) {
+      if (r.site) $('site').textContent = r.site;
+      if (!r.ok) { $('name').textContent = ''; busy(true); showMsg(r.msg, 'ng'); return; }
+      $('name').textContent = r.name + ' さん';
+      render(r.today);
+    }).catch(fail);
+  }
+
+  function tap(action) {
+    var code = $('code').value.replace(/\D/g, '');
+    if (code.length !== 4) { showMsg('4桁のコードを入力してください。', 'ng'); $('code').focus(); return; }
+    if (action === 'out' && !confirm('下校を記録しますか？')) return;
+    busy(true); showMsg('送信中…', 'info');
+    api({ fn: 'tap', s: S, action: action, code: code }).then(function (r) {
+      busy(false);
+      showMsg(r.msg, r.ok ? r.kind : 'ng');
+      if (r.ok) { $('code').value = ''; render(r.today); }
+    }).catch(fail);
+  }
+
+  $('inBtn').onclick = function () { tap('in'); };
+  $('arrBtn').onclick = function () { tap('arrive'); };
+  $('outBtn').onclick = function () { tap('out'); };
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') tap('in'); });
+  if (S) { load(); setInterval(load, 5 * 60 * 1000); }
+  else { $('name').textContent = ''; busy(true); showMsg('配られた自分専用のQRコードを、スマホのカメラで読み取って開いてください。', 'info'); }
 </script>
 </body>
 </html>
