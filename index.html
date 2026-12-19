@@ -53,6 +53,13 @@
     .list tr:first-child td { border-top: none; }
     .list .t { color: var(--sub); font-size: 13px; white-space: nowrap; }
     .list td:last-child { text-align: right; }
+    .list td.rate { font-weight: 700; text-align: right; white-space: nowrap; }
+    .list .sub { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .list .chip { white-space: nowrap; }
+    .chip.st-達成 { background: var(--okbg); color: var(--ok); }
+    .chip.st-順調 { background: #e8eef7; color: var(--pri); }
+    .chip.st-要注意 { background: var(--warnbg); color: var(--warn); }
+    .chip.st-補習確定 { background: var(--ngbg); color: var(--ng); }
   
 </style>
 </head>
@@ -82,6 +89,12 @@
   <section class="card">
     <div class="label">今日の記録</div>
     <table class="list" id="today"></table>
+  </section>
+
+  <section class="card" id="termCard" hidden>
+    <div class="label">今学期の出席状況 <span id="asOf"></span></div>
+    <table class="list" id="term"></table>
+    <div class="hint">毎晩更新されます。今日の分は、明日ここに反映されます。</div>
   </section>
 
 <script>
@@ -133,12 +146,29 @@
     $('today').innerHTML = h;
   }
 
+  function renderTerm(t) {
+    if (!t || !t.rows.length) return;
+    $('termCard').hidden = false;
+    $('asOf').textContent = t.asOf ? '（' + t.asOf + '）' : '';
+    var h = '';
+    t.rows.forEach(function (r) {
+      var rate = r.rate === null ? '－' : Math.round(r.rate * 100) + '%';
+      var note = r.status === '達成' ? '目標達成！' :
+        r.status === '補習確定' ? '出席補習の対象です。先生に相談しよう' :
+        r.still > 0 ? 'あと' + r.still + '回の出席で' + t.target + '%' : '';
+      h += '<tr><td>' + esc(r.subject) + (note ? '<span class="sub">' + esc(note) + '</span>' : '') + '</td><td class="rate">' + rate +
+        '</td><td><span class="chip st-' + esc(r.status) + '">' + esc(r.status) + '</span></td></tr>';
+    });
+    $('term').innerHTML = h;
+  }
+
   function load() {
     api({ fn: 'init', s: S }).then(function (r) {
       if (r.site) $('site').textContent = r.site;
       if (!r.ok) { $('name').textContent = ''; busy(true); showMsg(r.msg, 'ng'); return; }
       $('name').textContent = r.name + ' さん';
       render(r.today);
+      renderTerm(r.term);
     }).catch(fail);
   }
 
