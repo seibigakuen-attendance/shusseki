@@ -100,6 +100,7 @@
       </div>
       <div class="tools row" style="margin-left:auto">
         <button id="ntcBtn">お知らせ</button>
+        <button id="hkBtn">本校予定</button>
         <button id="chgBtn">変更</button>
         <button id="reload">再読み込み</button>
         <button id="fin" class="pri">この日を確定して集計</button>
@@ -147,6 +148,21 @@
         <button class="go" id="cSave">保存してコードを表示</button>
       </div>
       <div id="chgDone" class="done" hidden></div>
+    </div>
+  </div>
+
+  <div class="chg" id="hk">
+    <div class="in">
+      <h2>本校の予定（スクーリング・試験） <button id="hkClose">閉じる</button></h2>
+      <div class="sub" style="margin:-4px 0 10px">生徒・保護者の画面に「この日は本校の予定がある」と表示します。サポート校の出欠には数えません。</div>
+      <div class="f"><div class="lb">種類</div><div class="seg" id="hType"></div></div>
+      <div class="f"><div class="lb">日付（数日続くときは終わりの日も）</div>
+        <div class="row2"><div><div class="lb">はじめ</div><input type="date" id="hFrom"></div><div><div class="lb">おわり（1日だけなら空欄）</div><input type="date" id="hUntil"></div></div></div>
+      <div class="f" id="hClsBox"><div class="lb">対象クラス</div><select id="hCls"></select></div>
+      <div id="hMsg" class="msg"></div>
+      <button class="go" id="hSave">登録する</button>
+      <h2 style="margin-top:18px">登録済み（今日以降）</h2>
+      <div id="hList"></div>
     </div>
   </div>
 
@@ -224,7 +240,8 @@
   }
 
   function render() {
-    $('info').textContent = data.dateLabel + (data.finalized ? '　確定済み' : '　未確定') + (data.date === data.today ? '（今日・1分ごとに自動更新）' : '');
+    $('info').textContent = data.dateLabel + (data.finalized ? '　確定済み' : '　未確定') + (data.date === data.today ? '（今日・1分ごとに自動更新）' : '') +
+      (data.honko && data.honko.length ? '　｜本校：' + data.honko.join('・') : '');
     var h = '';
     if (!data.classes.length) h = '<div class="card">在籍中の生徒がいません。</div>';
     data.classes.forEach(function (c, ci) {
@@ -412,6 +429,47 @@
     }).withFailureHandler(function (e) { $('nList').textContent = 'エラー：' + (e.message || e); }).apiNoticeInit(KEY);
   };
   $('ntcClose').onclick = function () { $('ntc').classList.remove('show'); load(); };
+
+  /* ---- 本校の予定（スクーリング・試験） ---- */
+  var HKT = '';
+  function hMsg(t, k) { var m = $('hMsg'); m.className = t ? 'msg show ' + (k || 'info') : 'msg'; m.textContent = t || ''; }
+  function hList(r) {
+    $('hList').innerHTML = r.list.length ? r.list.map(function (h) {
+      return '<div class="nl" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="tt">' + esc(h.label) + '</div><div class="sub">' +
+        esc(h.type) + (h.cls !== '全体' ? '（' + esc(h.cls) + '）' : '') + '</div></div><button data-d="' + esc(h.id) + '">削除</button></div>';
+    }).join('') : '<div class="sub">まだありません。</div>';
+    $('hList').querySelectorAll('[data-d]').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('この予定を削除しますか？')) return;
+        b.disabled = true;
+        google.script.run.withSuccessHandler(hList).withFailureHandler(function (e) { b.disabled = false; alert(e.message || e); }).apiHonkoDelete(KEY, b.dataset.d);
+      };
+    });
+  }
+  $('hkBtn').onclick = function () {
+    $('hk').classList.add('show'); hMsg('読み込み中…'); $('hList').innerHTML = '';
+    google.script.run.withSuccessHandler(function (r) {
+      hMsg(''); HKT = '';
+      $('hType').innerHTML = r.types.map(function (t) { return '<button data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+      $('hType').querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () { $('hType').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); HKT = b.dataset.v; };
+      });
+      var d = $('date').value; $('hFrom').value = d && d >= r.today ? d : r.today; $('hFrom').min = r.today; $('hUntil').value = ''; $('hUntil').min = r.today;
+      $('hCls').innerHTML = ['全体'].concat(r.classes.filter(function (c) { return c !== '全体'; })).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      $('hClsBox').hidden = r.classes.length < 2;
+      hList(r);
+    }).withFailureHandler(function (e) { hMsg('エラー：' + (e && e.message || e), 'ng'); }).apiHonkoInit(KEY);
+  };
+  $('hkClose').onclick = function () { $('hk').classList.remove('show'); load(); };
+  $('hSave').onclick = function () {
+    if (!HKT) return hMsg('種類を選んでください。', 'ng');
+    if (!$('hFrom').value) return hMsg('日付を選んでください。', 'ng');
+    $('hSave').disabled = true; hMsg('登録中…');
+    google.script.run.withSuccessHandler(function (r) {
+      $('hSave').disabled = false; hMsg('登録しました。', 'ok'); hList(r);
+    }).withFailureHandler(function (e) { $('hSave').disabled = false; hMsg('エラー：' + (e && e.message || e), 'ng'); })
+      .apiHonkoSave(KEY, { from: $('hFrom').value, until: $('hUntil').value, cls: $('hCls').value, type: HKT });
+  };
   $('nTitle').oninput = $('nBody').oninput = function () { N.dirty = true; };
   $('nSave').onclick = function () {
     var d = document.querySelector('#nPh input[type=date]');
@@ -424,7 +482,7 @@
         from: $('nFrom').value, until: $('nUntil').value, deadline: $('nAbs').checked ? $('nDl').value : '', reflect: $('nRef').checked });
   };
 
-  setInterval(function () { if (data && data.date === data.today && !$('pop').classList.contains('show') && !$('chg').classList.contains('show') && !$('ntc').classList.contains('show')) load(); }, 60000);
+  setInterval(function () { if (data && data.date === data.today && !$('pop').classList.contains('show') && !$('chg').classList.contains('show') && !$('ntc').classList.contains('show') && !$('hk').classList.contains('show')) load(); }, 60000);
 </script>
 </body>
 </html>

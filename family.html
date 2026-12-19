@@ -53,6 +53,13 @@
     .list tr:first-child td { border-top: none; }
     .list .t { color: var(--sub); font-size: 13px; white-space: nowrap; }
     .list td:last-child { text-align: right; }
+    .hk { background: #eef4ff; border: 1px solid #b9cdf3; border-radius: 12px; margin: 12px; padding: 12px 14px; }
+    .hk .tt { font-weight: 700; font-size: 15px; color: #1a4fa0; }
+    .hk .td { font-weight: 700; font-size: 17px; margin-top: 6px; }
+    .hk ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
+    .hk li { padding: 5px 0; border-top: 1px solid #d6e2f8; }
+    .hk li:first-child { border-top: none; }
+    .hk .hint { margin-top: 6px; }
     .ntc { background: #fff8e6; border: 1px solid #f2d48a; border-radius: 12px; margin: 12px; padding: 12px 14px; }
     .ntc .tt { font-weight: 700; font-size: 16px; }
     .ntc .bd { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-top: 6px; }
@@ -72,6 +79,7 @@
     <div id="name" class="name">読み込み中…</div>
   </header>
   <div id="notices"></div>
+  <div id="honko"></div>
 
   <section class="card">
     <div class="label" id="date">今日</div>
@@ -111,6 +119,18 @@
   function showMsg(text, kind) { var m = $('msg'); m.className = 'msg show ' + (kind || 'info'); m.textContent = text; }
   function fail(e) { showMsg('通信できませんでした。しばらくしてからもう一度開いてください。（' + (e && e.message || e) + '）', 'ng'); }
 
+  // 本校の予定（スクーリング・試験）。サポート校の出欠とは別に、予定があることだけを知らせる
+  var HK = [];
+  function hkToday() { return HK.filter(function (d) { return d.today; })[0] || null; }
+  function renderHonko(list) {
+    if (!list || !list.length) { $('honko').innerHTML = ''; return; }
+    var td = hkToday(), rest = list.filter(function (d) { return !d.today; });
+    $('honko').innerHTML = '<section class="hk"><div class="tt">本校の予定</div>' +
+      (td ? '<div class="td">今日は ' + esc(td.types.join('・')) + ' の日です</div>' : '') +
+      (rest.length ? '<ul>' + rest.map(function (d) { return '<li>' + esc(d.label) + '　' + esc(d.types.join('・')) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="hint">時間・場所などくわしいことは、本校からの案内で確認してください。</div></section>';
+  }
+
   function renderNotices(list) {
     $('notices').innerHTML = (list || []).map(function (n) {
       var ab = '';
@@ -133,7 +153,8 @@
     if (t.free) now = '今日は自由登校日です' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.current) now = '今は ' + esc(lbl(t.current.slot, t.current.subject)) + '<small>' + esc(t.current.time) + '</small>';
     else if (t.next) now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始</small>';
-    else if (!t.schoolDay) now = '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    else if (!t.schoolDay) now = hkToday() ? '今日はサポート校の授業はありません<small>本校の ' + esc(hkToday().types.join('・')) + ' の日です</small>'
+      : '今日は授業日ではありません' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else now = '今日の授業は終わりました';
     $('now').innerHTML = now;
     var h = '<tr><td>登校</td><td class="t"></td><td>' + (t.inTime ? '<span class="chip s-出">' + esc(t.inTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
@@ -149,8 +170,10 @@
       if (r.site) $('site').textContent = r.site;
       if (!r.ok) { $('name').textContent = ''; showMsg(r.msg, 'ng'); return; }
       $('name').textContent = r.name + ' さん';
+      HK = r.honko || [];
       render(r.today);
       renderNotices(r.notices);
+      renderHonko(HK);
     }).catch(fail);
   }
   if (F) { load(); setInterval(load, 5 * 60 * 1000); }
