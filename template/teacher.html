@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="出欠確認">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png">
+<title>出欠確認（先生用）</title>
+<style>
+:root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1d2433; --sub: #5b6475; --line: #dde1e8;
+    --pri: #1f5fbf; --ok: #1e7b45; --okbg: #e3f3e8; --warn: #9a5b00; --warnbg: #fdf1d8;
+    --ng: #b3261e; --ngbg: #fbe4e2; --off: #8a93a3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; -webkit-text-size-adjust: 100%; }
+  button { font: inherit; cursor: pointer; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .label { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 15px; line-height: 1.6; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+  .msg.warn { background: var(--warnbg); color: var(--warn); }
+  .msg.ng { background: var(--ngbg); color: var(--ng); }
+  .msg.info { background: #eef2f8; color: var(--sub); }
+  .chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .s-出 { background: var(--okbg); color: var(--ok); }
+  .s-遅, .s-早 { background: var(--warnbg); color: var(--warn); }
+  .s-欠 { background: var(--ngbg); color: var(--ng); }
+  .s-公 { background: #e6ecf7; color: var(--pri); }
+  .s- { background: #eef0f3; color: var(--off); }
+
+    header { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 12px; position: sticky; top: 0; z-index: 5; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    h1 { font-size: 17px; margin: 0 8px 0 0; }
+    .nav button, .tools button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 11px; }
+    .tools button.pri { background: var(--pri); color: #fff; border-color: var(--pri); }
+    input[type=date] { font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 8px; }
+    .sub { color: var(--sub); font-size: 13px; }
+    .wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: center; white-space: nowrap; }
+    th { background: #f0f3f8; font-size: 12px; position: sticky; top: 0; }
+    td.nm { text-align: left; font-weight: 600; }
+    td.cell { cursor: pointer; position: relative; }
+    td.cell.man::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--pri); }
+    .cnt { font-weight: 400; color: var(--sub); }
+    .pop { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+    .pop.show { display: flex; }
+    .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px; }
+    .opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+    .opts button { padding: 14px 0; border-radius: 10px; border: 0; font-weight: 700; font-size: 16px; }
+    .sheet input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+    .sheet .act { display: flex; gap: 8px; margin-top: 12px; }
+    .sheet .act button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+    .legend { font-size: 12px; color: var(--sub); margin: 8px 12px; }
+    .chg { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: none; overflow-y: auto; }
+    .chg.show { display: block; }
+    .chg .in { max-width: 520px; margin: 0 auto; padding: 14px 14px 40px; }
+    .chg h2 { font-size: 18px; margin: 4px 0 12px; display: flex; align-items: center; }
+    .chg h2 button { margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+    .chg .f { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .chg .lb { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+    .chg select, .chg input[type=text], .chg input[type=date] { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg button { flex: 1 0 auto; min-width: 52px; padding: 11px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font: inherit; font-weight: 700; }
+    .seg button.on { border-color: var(--pri); background: #e8eef7; color: var(--pri); }
+    .chg .go { width: 100%; padding: 16px; border: 0; border-radius: 12px; background: var(--pri); color: #fff; font-size: 17px; font-weight: 700; }
+    .chg .go:disabled { opacity: .5; }
+    .chg .opt { margin-top: 10px; }
+    td.nm .ct { font-size: 11px; font-weight: 400; color: var(--warn); }
+    .chg textarea { width: 100%; min-height: 160px; font: inherit; font-size: 15px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+    .chg .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .chg .row2 input { width: 100%; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+    .chg .ph { margin-top: 8px; }
+    .chg .ph label { display: block; font-size: 13px; color: var(--sub); margin: 6px 0 3px; }
+    .chg .ph input { width: 100%; font: inherit; font-size: 16px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
+    .nl { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+    .nl .tt { font-weight: 700; }
+    .nl .bd { white-space: pre-wrap; font-size: 14px; margin: 6px 0; }
+    .nl button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; }
+    .chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 15px; }
+    .chg .done { background: #fff; border-radius: 12px; padding: 16px; text-align: center; line-height: 1.7; }
+    .chg .done a { display: block; margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--pri); color: #fff; font-weight: 700; text-decoration: none; font-size: 17px; }
+  
+</style>
+</head>
+<body>
+  <div id="cfg"></div>
+  <header>
+    <div class="row">
+      <h1><span class="site-name"></span>　出欠確認</h1>
+      <div class="nav row">
+        <button id="prev">◀</button><input type="date" id="date"><button id="next">▶</button><button id="today">今日</button>
+      </div>
+      <div class="tools row" style="margin-left:auto">
+        <button id="ntcBtn">お知らせ</button>
+        <button id="hkBtn">本校予定</button>
+        <button id="chgBtn">変更</button>
+        <button id="reload">再読み込み</button>
+        <button id="fin" class="pri">この日を確定して集計</button>
+      </div>
+    </div>
+    <div class="sub" id="info"></div>
+  </header>
+  <div id="msg" class="msg" style="margin:10px 12px"></div>
+  <div id="body"></div>
+  <div class="legend">セルを押すと修正できます。<span style="color:var(--pri)">●</span>＝先生が手修正した記録（自動判定で上書きされません）。「－」は未確定（授業前・授業中）。</div>
+
+  <div class="pop" id="pop">
+    <div class="sheet">
+      <div id="popTitle" style="font-weight:700"></div>
+      <div class="sub" id="popSub"></div>
+      <div class="opts">
+        <button class="s-出" data-v="出">出席</button><button class="s-遅" data-v="遅">遅刻</button><button class="s-早" data-v="早">早退</button>
+        <button class="s-欠" data-v="欠">欠席</button><button class="s-公" data-v="公">公欠</button>
+      </div>
+      <input id="note" placeholder="備考（例：通院のため遅刻）">
+      <div class="act"><button id="auto">自動判定に戻す</button><button id="cancel">閉じる</button></div>
+    </div>
+  </div>
+
+  <div class="chg" id="chg">
+    <div class="in">
+      <h2>時間割の変更 <button id="chgClose">閉じる</button></h2>
+      <div id="chgForm">
+        <div class="f"><div class="lb">日付</div><input type="date" id="cDate"></div>
+        <div class="f" id="cClsBox"><div class="lb">対象クラス</div><select id="cCls"></select></div>
+        <div class="f"><div class="lb">開始のコマ</div><div class="seg" id="cStart"></div></div>
+        <div class="f"><div class="lb">コマ数（まとめたコマは、生徒の1回の登録で全部出席になります）</div><div class="seg" id="cCount"></div></div>
+        <div class="f"><div class="lb">変更の内容</div>
+          <div class="seg" id="cKind"></div>
+          <div id="cSubBox" class="opt" hidden><div class="seg" id="cSub"></div></div>
+          <div id="cClubBox" class="opt" hidden><div class="seg" id="cClub"></div>
+            <div class="sub" style="margin-top:6px">クラブは出席率を出さず、参加回数だけを記録します。</div></div>
+          <div id="cEvBox" class="opt" hidden><input type="text" id="cEvName" placeholder="行事名を入力（例：体育祭）">
+            <div class="sub" style="margin-top:6px">行事のコマは「総合」として集計します。</div></div>
+          <div id="cNoBox" class="opt" hidden><input type="text" id="cNoWhy" placeholder="理由（任意）例：担当の出張、午前日課">
+            <div class="sub" style="margin-top:6px">選んだコマはこの日行わず、集計にも入れません。</div></div>
+        </div>
+        <div class="f" id="cRoomBox"><div class="lb">コードを出す教室</div><select id="cRoom"></select></div>
+        <div id="cMsg" class="msg"></div>
+        <button class="go" id="cSave">保存してコードを表示</button>
+      </div>
+      <div id="chgDone" class="done" hidden></div>
+    </div>
+  </div>
+
+  <div class="chg" id="hk">
+    <div class="in">
+      <h2>本校の予定（スクーリング・試験） <button id="hkClose">閉じる</button></h2>
+      <div class="sub" style="margin:-4px 0 10px">生徒・保護者の画面に「この日は本校の予定がある」と表示します。サポート校の出欠には数えません。</div>
+      <div class="f"><div class="lb">種類</div><div class="seg" id="hType"></div></div>
+      <div class="f"><div class="lb">日付（数日続くときは終わりの日も）</div>
+        <div class="row2"><div><div class="lb">はじめ</div><input type="date" id="hFrom"></div><div><div class="lb">おわり（1日だけなら空欄）</div><input type="date" id="hUntil"></div></div></div>
+      <div class="f" id="hClsBox"><div class="lb">対象クラス</div><select id="hCls"></select></div>
+      <div id="hMsg" class="msg"></div>
+      <button class="go" id="hSave">登録する</button>
+      <h2 style="margin-top:18px">登録済み（今日以降）</h2>
+      <div id="hList"></div>
+    </div>
+  </div>
+
+  <div class="chg" id="ntc">
+    <div class="in">
+      <h2>お知らせ <button id="ntcClose">閉じる</button></h2>
+      <div class="f"><div class="lb">テンプレートを選ぶ</div><div class="seg" id="nTpl"></div></div>
+      <div id="nForm" hidden>
+        <div class="f"><div class="lb">【 】に入れる内容</div><div id="nPh"></div></div>
+        <div class="f"><div class="lb">タイトル</div><input type="text" id="nTitle">
+          <div class="lb" style="margin-top:10px">本文（そのまま直せます）</div><textarea id="nBody"></textarea></div>
+        <div class="f"><div class="lb">表示先</div><div class="seg" id="nTo"></div>
+          <div id="nClsBox" style="margin-top:8px"><div class="lb">対象クラス</div><select id="nCls"></select></div></div>
+        <div class="f"><div class="lb">掲載期間</div>
+          <div class="row2"><div><div class="lb">開始</div><input type="datetime-local" id="nFrom"></div><div><div class="lb">終了</div><input type="datetime-local" id="nUntil"></div></div>
+          <label class="chk" id="nAbsBox"><input type="checkbox" id="nAbs"> 「欠席」ボタンを付ける（締切 <input type="time" id="nDl" value="09:40" style="width:auto">）</label>
+          <label class="chk" id="nRefBox"><input type="checkbox" id="nRef" checked> <span id="nRefTxt"></span></label></div>
+        <div id="nMsg" class="msg"></div>
+        <button class="go" id="nSave">掲載する</button>
+      </div>
+      <h2 style="margin-top:18px">掲載中・予定のお知らせ</h2>
+      <div id="nList"></div>
+    </div>
+  </div>
+
+<script>
+  // 出欠システム（Google Apps Script）の公開URL。拠点ごとに書き換える
+  var EXEC = '__EXEC__';
+
+  // 管理キー（k）と教室（r）は # 以降で受け取る（# 以降はこのページのサーバーに送られない）
+  var HP = new URLSearchParams(location.hash.slice(1));
+  var AK = HP.get('k');
+  try { if (AK) localStorage.setItem('attend_k__NS__', AK); else AK = localStorage.getItem('attend_k__NS__'); } catch (e) { }
+  if (AK && !HP.get('k')) { HP.set('k', AK); history.replaceState(null, '', '#' + HP.toString()); }
+  var cfgEl = document.getElementById('cfg');
+  cfgEl.dataset.key = AK || ''; cfgEl.dataset.room = HP.get('r') || ''; cfgEl.dataset.base = '';
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  // Googleのログイン情報を送らずにデータだけやり取りする（google.script.run と同じ書き方で呼べるようにする）
+  function api(q) {
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify(q), credentials: 'omit', redirect: 'follow' })
+      .then(function (res) { if (!res.ok) throw new Error('通信エラー（' + res.status + '）'); return res.json(); });
+  }
+  function runner(ok, ng) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (h) { return runner(h, ng); };
+      if (name === 'withFailureHandler') return function (h) { return runner(ok, h); };
+      return function () {
+        var args = [].slice.call(arguments);
+        api({ fn: 'admin', name: name, args: args }).then(function (r) {
+          if (r.err) throw new Error(r.err);
+          if (r.site) document.querySelectorAll('.site-name').forEach(function (e) { e.textContent = r.site; });
+          if (ok) ok(r.v);
+        }).catch(function (e) { if (ng) ng(e); else alert(e.message || e); });
+      };
+    } });
+  }
+  var google = { script: { run: runner(null, null) } };
+
+  var KEY = document.getElementById('cfg').dataset.key;
+  var BASE = document.getElementById('cfg').dataset.base;
+  var data = null, cur = null, LBL = { '出': '出席', '遅': '遅刻', '早': '早退', '欠': '欠席', '公': '公欠', '': '－' };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function showMsg(t, k) { var m = $('msg'); m.className = 'msg show ' + (k || 'info'); m.textContent = t; }
+  function hideMsg() { $('msg').className = 'msg'; }
+  function fail(e) { showMsg('エラー：' + (e && e.message || e), 'ng'); }
+  function fmt(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function jstToday() { var j = new Date(Date.now() + 9 * 3600000); return j.getUTCFullYear() + '-' + ('0' + (j.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + j.getUTCDate()).slice(-2); }
+  function shift(n) { var d = new Date($('date').value + 'T12:00:00'); d.setDate(d.getDate() + n); $('date').value = fmt(d); load(); }
+
+  function load() {
+    showMsg('読み込み中…');
+    google.script.run.withSuccessHandler(function (r) { data = r; hideMsg(); render(); }).withFailureHandler(fail).apiTeacherDay(KEY, $('date').value);
+  }
+
+  function render() {
+    $('info').textContent = data.dateLabel + (data.finalized ? '　確定済み' : '　未確定') + (data.date === data.today ? '（今日・1分ごとに自動更新）' : '') +
+      (data.honko && data.honko.length ? '　｜本校：' + data.honko.join('・') : '');
+    var h = '';
+    if (!data.classes.length) h = '<div class="card">在籍中の生徒がいません。</div>';
+    data.classes.forEach(function (c, ci) {
+      h += '<div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 14px;font-weight:700">' + esc(c.cls) +
+        (c.pattern && c.pattern !== '通常' ? '　<span class="chip s-公">' + esc(c.pattern) + '</span>' : '') +
+        (c.note ? '　<span class="sub">' + esc(c.note) + '</span>' : '') + '</div>';
+      if (!c.schoolDay) { h += '<div style="padding:0 14px 14px" class="sub">この日は授業日ではありません。</div></div>'; return; }
+      var cols = [{ slot: '登校', subject: '', time: '' }].concat(c.slots);
+      h += '<div class="wrap"><table><tr><th style="text-align:left">氏名</th>';
+      cols.forEach(function (s) {
+        var n = c.students.filter(function (st) { var v = st.cells[s.slot].final; return v === '出' || v === '遅' || v === '早'; }).length;
+        h += '<th>' + esc(s.slot) + '<br>' + (s.subject === s.slot ? '' : esc(s.subject)) + '<br><span class="cnt">' + n + '/' + c.students.length + '人</span></th>';
+      });
+      h += '<th>下校</th></tr>';
+      c.students.forEach(function (st, si) {
+        h += '<tr><td class="nm">' + esc(st.name) + (st.contact ? '<div class="ct">' + esc(st.contact) + '</div>' : '') + '</td>';
+        cols.forEach(function (s) {
+          var x = st.cells[s.slot];
+          var extra = s.slot === '登校' && st.inTime ? '<br><span class="sub">' + esc(st.inTime) + '</span>' : '';
+          h += '<td class="cell' + (x.manual ? ' man' : '') + '" data-c="' + ci + '" data-s="' + si + '" data-k="' + esc(s.slot) + '" title="' + esc(x.note) + '">' +
+            '<span class="chip s-' + esc(x.final) + '">' + LBL[x.final] + '</span>' + extra + '</td>';
+        });
+        h += '<td class="sub">' + esc(st.outTime || '') + '</td></tr>';
+      });
+      h += '</table></div></div>';
+    });
+    $('body').innerHTML = h;
+  }
+
+  $('body').addEventListener('click', function (e) {
+    var td = e.target.closest('td.cell'); if (!td) return;
+    var c = data.classes[td.dataset.c], st = c.students[td.dataset.s], k = td.dataset.k, x = st.cells[k];
+    cur = { id: st.id, slot: k };
+    $('popTitle').textContent = st.name + '　' + k;
+    $('popSub').textContent = '自動判定：' + LBL[x.auto] + (x.manual ? '　／　手修正：' + LBL[x.final] : '');
+    $('note').value = x.note || '';
+    $('pop').className = 'pop show';
+  });
+  function save(v) {
+    $('pop').className = 'pop'; showMsg('保存中…');
+    google.script.run.withSuccessHandler(load).withFailureHandler(fail).apiTeacherSet(KEY, $('date').value, cur.id, cur.slot, v, $('note').value);
+  }
+  document.querySelectorAll('.opts button').forEach(function (b) { b.onclick = function () { save(b.dataset.v); }; });
+  $('auto').onclick = function () { save(''); };
+  $('cancel').onclick = function () { $('pop').className = 'pop'; };
+  $('pop').onclick = function (e) { if (e.target === $('pop')) $('pop').className = 'pop'; };
+  $('prev').onclick = function () { shift(-1); };
+  $('next').onclick = function () { shift(1); };
+  $('today').onclick = function () { $('date').value = jstToday(); load(); };
+  $('date').onchange = load;
+  $('reload').onclick = load;
+  $('fin').onclick = function () {
+    if (!confirm($('date').value + ' の出欠を確定し、集計を更新します。よろしいですか？\n（手修正した記録はそのまま残ります）')) return;
+    showMsg('確定・集計中…（少し時間がかかります）');
+    google.script.run.withSuccessHandler(function (r) { showMsg('確定しました（' + r.count + '件）。集計も更新しました。', 'ok'); load(); })
+      .withFailureHandler(fail).apiFinalize(KEY, $('date').value);
+  };
+  $('date').value = jstToday();
+  load();
+  /* ---- 時間割の変更 ---- */
+  var C = {}, CI = null;
+  var KINDS = { 'class': [{ v: 'subject', t: '教科名' }, { v: 'event', t: '行事' }, { v: 'cancel', t: '実施しない' }],
+                'club': [{ v: 'club', t: 'クラブ' }, { v: 'cancel', t: '実施しない' }] };
+  function seg(id, items, key, onPick) {
+    $(id).innerHTML = items.map(function (x) { return '<button data-v="' + esc(x.v) + '">' + esc(x.t) + '</button>'; }).join('');
+    $(id).querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        $(id).querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        C[key] = b.dataset.v; if (onPick) onPick(b.dataset.v);
+      };
+    });
+  }
+  function showKind(v) {
+    $('cSubBox').hidden = v !== 'subject'; $('cClubBox').hidden = v !== 'club';
+    $('cEvBox').hidden = v !== 'event'; $('cNoBox').hidden = v !== 'cancel';
+    $('cRoomBox').hidden = v === 'cancel';
+    $('cSave').textContent = v === 'cancel' ? '保存する' : '保存してコードを表示';
+  }
+  function onStart() {
+    var i = CI.slots.map(function (s) { return s.slot; }).indexOf(C.start), k = CI.slots[i].kind, max = 0;
+    for (var j = i; j < CI.slots.length && CI.slots[j].kind === k && max < 5; j++) max++; // 授業とクラブはまたがない
+    var items = []; for (var n = 1; n <= max; n++) items.push({ v: String(n), t: n + 'コマ' });
+    C.count = 1; seg('cCount', items, 'count');
+    $('cCount').querySelector('button').classList.add('on');
+    C.kind = ''; seg('cKind', KINDS[k], 'kind', showKind); showKind('');
+  }
+  function cMsg(t, k) { var m = $('cMsg'); m.className = t ? 'msg show ' + (k || 'info') : 'msg'; m.textContent = t || ''; }
+  function openChange() {
+    $('chg').classList.add('show'); $('chgForm').hidden = false; $('chgDone').hidden = true; cMsg('読み込み中…');
+    google.script.run.withSuccessHandler(function (r) {
+      CI = r; C = { start: '', count: 1, kind: '', sub: '', club: '' }; cMsg('');
+      var d = $('date').value; $('cDate').value = d && d >= r.today ? d : r.today; $('cDate').min = r.today;
+      $('cCls').innerHTML = r.classes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      $('cClsBox').hidden = r.classes.length < 2;
+      seg('cStart', r.slots.map(function (s) { return { v: s.slot, t: s.slot }; }), 'start', onStart);
+      $('cCount').innerHTML = ''; $('cKind').innerHTML = '<div class="sub">先に開始のコマを選んでください。</div>'; showKind('');
+      seg('cSub', r.subjects.map(function (x) { return { v: x, t: x }; }), 'sub');
+      seg('cClub', r.clubs.map(function (x) { return { v: x, t: x }; }), 'club');
+      $('cEvName').value = ''; $('cNoWhy').value = '';
+      $('cRoom').innerHTML = r.rooms.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
+    }).withFailureHandler(function (e) { cMsg('エラー：' + (e && e.message || e), 'ng'); }).apiChangeInit(KEY);
+  }
+  $('chgBtn').onclick = openChange;
+  $('chgClose').onclick = function () { $('chg').classList.remove('show'); load(); };
+  $('cSave').onclick = function () {
+    var name = { subject: C.sub, club: C.club, event: $('cEvName').value.trim(), cancel: $('cNoWhy').value.trim() }[C.kind];
+    if (!C.start) return cMsg('開始のコマを選んでください。', 'ng');
+    if (!C.kind) return cMsg('変更の内容を選んでください。', 'ng');
+    if (C.kind !== 'cancel' && !name) return cMsg({ subject: '教科を選んでください。', club: 'クラブを選んでください。', event: '行事名を入れてください。' }[C.kind], 'ng');
+    $('cSave').disabled = true; cMsg('保存中…');
+    google.script.run.withSuccessHandler(function (r) {
+      $('cSave').disabled = false; cMsg('');
+      var url = 'display.html#k=' + encodeURIComponent(KEY) + '&r=' + encodeURIComponent($('cRoom').value);
+      $('chgForm').hidden = true; $('chgDone').hidden = false;
+      $('chgDone').innerHTML = '<b>' + esc(r.dateLabel) + '</b><br>' + esc(r.label) + '<br>に変更しました。' +
+        (r.grouped ? '<div class="sub">生徒は最初の1回の登録で、まとめたコマすべてが出席になります。</div>' : '') +
+        (!r.hasCode ? '' : r.isToday ? '<a href="' + esc(url) + '">4桁のコードを表示</a>'
+                   : '<div class="sub" style="margin-top:10px">当日、このボタンからコードを表示できます。</div><a href="' + esc(url) + '">4桁のコード画面を開く</a>');
+    }).withFailureHandler(function (e) { $('cSave').disabled = false; cMsg('エラー：' + (e && e.message || e), 'ng'); })
+      .apiChangeSave(KEY, { date: $('cDate').value, cls: $('cCls').value, start: C.start, count: C.count, kind: C.kind, name: name });
+  };
+
+  /* ---- お知らせ ---- */
+  var N = { tpl: null, to: '両方', dirty: false, list: [] }, NI = null;
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function nMsg(t, k) { var m = $('nMsg'); m.className = t ? 'msg show ' + (k || 'info') : 'msg'; m.textContent = t || ''; }
+  function jdate(d) { var x = new Date(d + 'T12:00:00'); return (x.getMonth() + 1) + '月' + x.getDate() + '日（' + WD[x.getDay()] + '）'; }
+  function holes(t) { var o = []; (t.title + t.body).replace(/【([^】]*)】/g, function (m, k) { if (o.indexOf(k) < 0) o.push(k); }); return o; }
+  function fill(txt) {
+    return txt.replace(/【([^】]*)】/g, function (m, k) {
+      var el = document.querySelector('#nPh [data-k="' + k + '"]'); if (!el || !el.value) return m;
+      if (el.type === 'date') return jdate(el.value);
+      if (el.type === 'time') return el.value.replace(/^0/, '');
+      return el.value;
+    });
+  }
+  function refill() {
+    if (!N.tpl || N.dirty) return;
+    $('nTitle').value = fill(N.tpl.title); $('nBody').value = fill(N.tpl.body);
+    var d = document.querySelector('#nPh input[type=date]');
+    if (d && d.value) $('nUntil').value = d.value + 'T23:59';
+    var t = document.querySelector('#nPh [data-k="締切"]'); if (t && t.value) $('nDl').value = t.value;
+  }
+  function pickTpl(id) {
+    N.tpl = NI.templates.filter(function (t) { return t.id === id; })[0]; N.dirty = false;
+    $('nForm').hidden = false; nMsg('');
+    $('nPh').innerHTML = holes(N.tpl).map(function (k) {
+      var type = /日付|日$/.test(k) ? 'date' : /締切|時刻/.test(k) ? 'time' : 'text';
+      return '<div class="ph"><label>' + esc(k) + '</label><input type="' + type + '" data-k="' + esc(k) + '"' + (type === 'time' ? ' value="09:40"' : '') + '></div>';
+    }).join('') || '<div class="sub">このテンプレートは、タイトルと本文を自由に書きます。</div>';
+    $('nPh').querySelectorAll('input').forEach(function (i) { i.oninput = refill; });
+    $('nAbs').checked = !!N.tpl.absent;
+    $('nAbsBox').style.display = N.tpl.noAbsent ? 'none' : ''; // 休校は欠席連絡がいらないので出さない
+    $('nRefBox').style.display = N.tpl.reflect ? '' : 'none';
+    $('nRefTxt').textContent = N.tpl.reflect ? 'その日の時間割を「' + N.tpl.reflect + '」にする' : '';
+    $('nFrom').value = NI.now.replace(' ', 'T');
+    var d = new Date(NI.now.replace(' ', 'T')); d.setDate(d.getDate() + 7); $('nUntil').value = fmt(d) + 'T23:59';
+    refill();
+  }
+  function nList(r) {
+    NI = r;
+    $('nList').innerHTML = r.list.length ? r.list.map(function (n) {
+      return '<div class="nl"><div class="tt">' + esc(n.title) + (n.live ? '' : '　<span class="sub">（掲載前）</span>') + '</div>' +
+        '<div class="sub">' + esc(n.from) + ' 〜 ' + esc(n.until) + '　表示先：' + esc(n.to) + (n.cls !== '全体' ? '（' + esc(n.cls) + '）' : '') + (n.reflect ? '　時間割：' + esc(n.reflect) : '') + '</div>' +
+        '<div class="bd">' + esc(n.body) + '</div>' +
+        (n.deadline ? '<div class="sub">欠席の連絡（締切 ' + esc(n.deadline) + '）：' + (n.absents.length ? n.absents.length + '件　' + esc(n.absents.join('、')) : 'まだありません') + '</div>' : '') +
+        '<div style="margin-top:8px"><button data-w="' + esc(n.id) + '">取り下げる</button></div></div>';
+    }).join('') : '<div class="sub">今はありません。</div>';
+    $('nList').querySelectorAll('[data-w]').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('このお知らせを取り下げますか？（時間割に反映していた場合は元に戻します）')) return;
+        google.script.run.withSuccessHandler(function (x) { nList(x); load(); }).withFailureHandler(function (e) { alert(e.message || e); }).apiNoticeWithdraw(KEY, b.dataset.w);
+      };
+    });
+  }
+  $('ntcBtn').onclick = function () {
+    $('ntc').classList.add('show'); $('nForm').hidden = true; $('nList').innerHTML = '<div class="sub">読み込み中…</div>';
+    google.script.run.withSuccessHandler(function (r) {
+      nList(r);
+      seg('nTpl', r.templates.map(function (t) { return { v: t.id, t: t.name }; }), 'tpl', pickTpl);
+      seg('nTo', [{ v: '両方', t: '生徒と保護者' }, { v: '保護者', t: '保護者のみ' }, { v: '生徒', t: '生徒のみ' }], 'to', function (v) { N.to = v; });
+      N.to = '両方'; $('nTo').querySelector('button').classList.add('on');
+      $('nCls').innerHTML = ['全体'].concat(r.classes.filter(function (c) { return c !== '全体'; })).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      $('nClsBox').hidden = r.classes.length < 2;
+    }).withFailureHandler(function (e) { $('nList').textContent = 'エラー：' + (e.message || e); }).apiNoticeInit(KEY);
+  };
+  $('ntcClose').onclick = function () { $('ntc').classList.remove('show'); load(); };
+
+  /* ---- 本校の予定（スクーリング・試験） ---- */
+  var HKT = '';
+  function hMsg(t, k) { var m = $('hMsg'); m.className = t ? 'msg show ' + (k || 'info') : 'msg'; m.textContent = t || ''; }
+  function hList(r) {
+    $('hList').innerHTML = r.list.length ? r.list.map(function (h) {
+      return '<div class="nl" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="tt">' + esc(h.label) + '</div><div class="sub">' +
+        esc(h.type) + (h.cls !== '全体' ? '（' + esc(h.cls) + '）' : '') + '</div></div><button data-d="' + esc(h.id) + '">削除</button></div>';
+    }).join('') : '<div class="sub">まだありません。</div>';
+    $('hList').querySelectorAll('[data-d]').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('この予定を削除しますか？')) return;
+        b.disabled = true;
+        google.script.run.withSuccessHandler(hList).withFailureHandler(function (e) { b.disabled = false; alert(e.message || e); }).apiHonkoDelete(KEY, b.dataset.d);
+      };
+    });
+  }
+  $('hkBtn').onclick = function () {
+    $('hk').classList.add('show'); hMsg('読み込み中…'); $('hList').innerHTML = '';
+    google.script.run.withSuccessHandler(function (r) {
+      hMsg(''); HKT = '';
+      $('hType').innerHTML = r.types.map(function (t) { return '<button data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+      $('hType').querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () { $('hType').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); HKT = b.dataset.v; };
+      });
+      var d = $('date').value; $('hFrom').value = d && d >= r.today ? d : r.today; $('hFrom').min = r.today; $('hUntil').value = ''; $('hUntil').min = r.today;
+      $('hCls').innerHTML = ['全体'].concat(r.classes.filter(function (c) { return c !== '全体'; })).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      $('hClsBox').hidden = r.classes.length < 2;
+      hList(r);
+    }).withFailureHandler(function (e) { hMsg('エラー：' + (e && e.message || e), 'ng'); }).apiHonkoInit(KEY);
+  };
+  $('hkClose').onclick = function () { $('hk').classList.remove('show'); load(); };
+  $('hSave').onclick = function () {
+    if (!HKT) return hMsg('種類を選んでください。', 'ng');
+    if (!$('hFrom').value) return hMsg('日付を選んでください。', 'ng');
+    $('hSave').disabled = true; hMsg('登録中…');
+    google.script.run.withSuccessHandler(function (r) {
+      $('hSave').disabled = false; hMsg('登録しました。', 'ok'); hList(r);
+    }).withFailureHandler(function (e) { $('hSave').disabled = false; hMsg('エラー：' + (e && e.message || e), 'ng'); })
+      .apiHonkoSave(KEY, { from: $('hFrom').value, until: $('hUntil').value, cls: $('hCls').value, type: HKT });
+  };
+  $('nTitle').oninput = $('nBody').oninput = function () { N.dirty = true; };
+  $('nSave').onclick = function () {
+    var d = document.querySelector('#nPh input[type=date]');
+    $('nSave').disabled = true; nMsg('掲載中…');
+    google.script.run.withSuccessHandler(function (r) {
+      $('nSave').disabled = false; nMsg('掲載しました。', 'ok'); nList(r); $('nForm').hidden = true;
+      $('nTpl').querySelectorAll('button').forEach(function (b) { b.classList.remove('on'); });
+    }).withFailureHandler(function (e) { $('nSave').disabled = false; nMsg('エラー：' + (e.message || e), 'ng'); })
+      .apiNoticeSave(KEY, { tpl: N.tpl.id, title: $('nTitle').value, body: $('nBody').value, date: d ? d.value : '', to: N.to, cls: $('nCls').value,
+        from: $('nFrom').value, until: $('nUntil').value, deadline: $('nAbs').checked ? $('nDl').value : '', reflect: $('nRef').checked });
+  };
+
+  setInterval(function () { if (data && data.date === data.today && !$('pop').classList.contains('show') && !$('chg').classList.contains('show') && !$('ntc').classList.contains('show') && !$('hk').classList.contains('show')) load(); }, 60000);
+</script>
+</body>
+</html>

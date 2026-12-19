@@ -1,0 +1,41 @@
+# sites.csv（拠点一覧）や template/ を保存すると、拠点ごとの入口ページを作り直して保存する
+name: 拠点ごとの入口ページを作る
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sites.csv'
+      - 'template/**'
+      - 'tools/build.py'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 拠点一覧からページを作る
+        run: python3 tools/build.py
+      - name: 変わったページを保存する
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "拠点ごとの入口ページを作り直す（自動）"
+          git push
