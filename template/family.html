@@ -62,6 +62,17 @@
     .hk .hint { margin-top: 6px; }
     .hk li.now { font-weight: 700; font-size: 16px; }
     .sat { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .rp .ttl { font-weight: 700; font-size: 16px; }
+    .rp .per { font-size: 13px; color: #5b6472; margin: 2px 0 8px; }
+    .rp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .rp th, .rp td { padding: 6px 3px; border-bottom: 1px solid var(--line); text-align: center; }
+    .rp th { font-size: 12px; color: #5b6472; font-weight: 400; }
+    .rp td.n { text-align: left; font-weight: 700; }
+    .rp td.r { font-weight: 700; white-space: nowrap; }
+    .rp .bar { height: 5px; background: #e5e9f0; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+    .rp .bar i { display: block; height: 100%; background: var(--pri); }
+    .rp .cm { margin-top: 12px; background: #fffbf0; border: 1px solid #f0c674; border-radius: 10px; padding: 10px 12px; line-height: 1.75; font-size: 14px; }
+    .rp .cm b { display: block; margin-bottom: 4px; }
     .sat .q { font-weight: 700; font-size: 15px; }
     .sat .ch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
     .sat .ch button { padding: 14px 4px; border-radius: 10px; border: 2px solid var(--pri); background: #fff; color: var(--pri); font-weight: 700; font-size: 16px; }
@@ -102,6 +113,7 @@
     <div class="hint">数分ごとに自動で更新されます。「－」は授業前・授業中、または登録がまだのコマです。</div>
   </section>
   <div id="msg" class="msg" style="margin:0 12px"></div>
+  <div id="report"></div>
   <div class="hint" style="margin:8px 16px 24px">この画面は確認用です。出席の登録は、生徒本人のスマホで行います。</div>
 
 <script>
@@ -181,6 +193,25 @@
     });
   }
 
+  // 出席状況のお知らせ（毎月20日と学期末に締め、先生の確認のあとに出る）
+  function renderReport(r) {
+    if (!r) { $('report').innerHTML = ''; return; }
+    var h = '<section class="card rp"><div class="ttl">出席状況のお知らせ（' + esc(r.close.replace(/^\d+\//, '').replace('/', '月') + '日') + '締め）</div>' +
+      '<div class="per">' + esc(r.term) + '　' + esc(r.period) + '</div>';
+    if (r.subjects.length) {
+      h += '<table><tr><th style="text-align:left">教科</th><th>出席</th><th>欠席</th><th>遅刻</th><th>早退</th><th>公欠</th><th>出席率</th></tr>' +
+        r.subjects.map(function (s) {
+          return '<tr><td class="n">' + esc(s.n) + '</td><td>' + s.p + '</td><td>' + s.a + '</td><td>' + s.l + '</td><td>' + s.e + '</td><td>' + s.o + '</td>' +
+            '<td class="r">' + (s.r === null ? '－' : s.r + '%<div class="bar"><i style="width:' + s.r + '%"></i></div>') + '</td></tr>';
+        }).join('') + '</table>' +
+        '<div class="hint">出席率＝（出席＋遅刻・早退を合わせて2回で1回）÷（公欠をのぞいた授業の回数）</div>';
+    } else {
+      h += '<div>登校した日数：<b>' + r.days + '日</b></div>';
+    }
+    if (r.comment) h += '<div class="cm"><b>先生から</b>' + esc(r.comment) + '</div>';
+    $('report').innerHTML = h + '</section>';
+  }
+
   function renderNotices(list) {
     $('notices').innerHTML = (list || []).map(function (n) {
       var ab = '';
@@ -200,7 +231,7 @@
   function render(t) {
     $('date').textContent = t.dateLabel;
     var now = '';
-    if (t.sat) now = '今日はサタデーコースの日です' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    if (t.sat) now = (t.dayKind === '登校日' ? '今日は登校・下校を記録する日です' : '今日はサタデーコースの日です') + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.free) now = '今日は自由登校日です' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.current) now = '今は ' + esc(lbl(t.current.slot, t.current.subject)) + '<small>' + esc(t.current.time) + '</small>';
     else if (t.next) now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始</small>';
@@ -230,6 +261,7 @@
       render(r.today);
       renderNotices(r.notices);
       renderHonko(HK);
+      renderReport(r.report);
     }).catch(fail);
   }
   if (F) { load(); setInterval(load, 5 * 60 * 1000); }
