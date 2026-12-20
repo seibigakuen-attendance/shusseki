@@ -4,6 +4,7 @@
   sites.csv の1行 = 1拠点
     フォルダ名 : 英小文字・数字・ハイフン（例 shinjuku）。空欄の行はトップ（今の試し拠点）
     拠点名     : メモ用（画面には出ない。画面の拠点名は各拠点の「設定」シートから出る）
+    提携校（アカウント） : その拠点のスプレッドシートを持つ出席用アカウント（メモ用。拠点一覧.md に出る）
     公開URL    : その拠点の Apps Script ウェブアプリの URL（…/exec）。空欄なら「準備中」としてページは作らない
 
   template/ の4画面に公開URLを入れて、フォルダ名/ に書き出す。
@@ -36,8 +37,8 @@ def read_sites():
     for n, row in enumerate(rows[1:], start=2):
         if not any(c.strip() for c in row):
             continue
-        row = [c.strip() for c in row] + ['', '', '']
-        folder, name, url = row[0], row[1], row[2]
+        row = [c.strip() for c in row] + ['', '', '', '']
+        folder, name, url, acct = row[0], row[1], row[2], row[3]
         where = f'{n}行目（{name or folder or "名前なし"}）'
         if folder and (not FOLDER_RE.match(folder) or folder in RESERVED):
             errors.append(f'{where}: フォルダ名「{folder}」は使えません。英小文字・数字・ハイフンで付けてください（例 shinjuku）。')
@@ -50,7 +51,7 @@ def read_sites():
         if url and url in seen_u:
             errors.append(f'{where}: 公開URLが {seen_u[url]}行目と同じです。拠点ごとに別のURLのはずです。')
         seen_f[folder], seen_u[url] = n, n
-        sites.append((folder, name, url))
+        sites.append((folder, name, url, acct))
     if errors:
         sys.exit('sites.csv に直すところがあります。\n' + '\n'.join(errors))
     return sites
@@ -68,7 +69,7 @@ def render(page, url, folder):
 def main():
     sites = read_sites()
     wanted = set()
-    for folder, name, url in sites:
+    for folder, name, url, acct in sites:
         if not url:
             print(f'準備中: /{folder}/（{name}）')
             continue
@@ -97,10 +98,10 @@ def write_list(sites):
     rows = ['# 拠点一覧（自動で作られます。直すときは sites.csv を直してください）', '',
             f'公開済み {ready} ／ 全 {len(real)} 拠点（このほかにトップの試し拠点）', '',
             '「入口ページURL」は、その拠点のスプレッドシートの「設定」シートの **入口ページURL** に、最後の `/` まで入れます。', '',
-            '| 拠点名 | フォルダ名 | 状態 | 入口ページURL |', '|---|---|---|---|']
-    for folder, name, url in sites:
+            '| 拠点名 | フォルダ名 | 提携校（アカウント） | 状態 | 入口ページURL |', '|---|---|---|---|---|']
+    for folder, name, url, acct in sites:
         link = BASE + (folder + '/' if folder else '')
-        rows.append(f'| {name} | {folder or "（トップ）"} | {"公開中" if url else "準備中（公開URL未登録）"} | {link if url else "－"} |')
+        rows.append(f'| {name} | {folder or "（トップ）"} | {acct or "－"} | {"公開中" if url else "準備中（公開URL未登録）"} | {link if url else "－"} |')
     (ROOT / '拠点一覧.md').write_text('\n'.join(rows) + '\n', encoding='utf-8')
 
 

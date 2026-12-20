@@ -21,8 +21,8 @@
 1. GitHub で `sites.csv` を開き、鉛筆マーク（Edit）を押す
 2. 1行に1拠点を書き足して「Commit changes」を押す
    ```
-   フォルダ名,拠点名,公開URL
-   shinjuku,新宿校,https://script.google.com/macros/s/……/exec
+   フォルダ名,拠点名,公開URL,提携校（アカウント）
+   shinjuku,新宿校,https://script.google.com/macros/s/……/exec,katsuura
    ```
    - **フォルダ名**：英小文字・数字・ハイフンだけ（例 `shinjuku`、`yokohama-2`）。一度配ったら変えない（QRカードのURLになるため）
    - **拠点名**：メモ用。画面に出る拠点名は、各拠点のスプレッドシートの「設定」シートから出ます
