@@ -208,6 +208,7 @@
     } else {
       h += '<div>登校した日数：<b>' + r.days + '日</b></div>';
     }
+    if (r.sheets) h += '<div style="margin-top:6px">提出した課題（本人の申告）：<b>' + r.sheets + '枚</b></div>';
     if (r.comment) h += '<div class="cm"><b>先生から</b>' + esc(r.comment) + '</div>';
     $('report').innerHTML = h + '</section>';
   }
@@ -231,7 +232,7 @@
   function render(t) {
     $('date').textContent = t.dateLabel;
     var now = '';
-    if (t.sat) now = (t.dayKind === '登校日' ? '今日は登校・下校を記録する日です' : '今日はサタデーコースの日です') + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
+    if (t.sat) now = (t.dayKind === '登校日' ? '' : '今日はサタデーコースの日です') + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.free) now = '今日は自由登校日です' + (t.note ? '<small>' + esc(t.note) + '</small>' : '');
     else if (t.current) now = '今は ' + esc(lbl(t.current.slot, t.current.subject)) + '<small>' + esc(t.current.time) + '</small>';
     else if (t.next) now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始</small>';
@@ -243,12 +244,15 @@
     }
     else now = '今日の授業は終わりました';
     $('now').innerHTML = now;
+    $('now').hidden = !now;
     renderSat(t.sat);
     var h = '<tr><td>登校</td><td class="t"></td><td>' + (t.inTime ? '<span class="chip s-出">' + esc(t.inTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
     t.rows.forEach(function (r) {
       h += '<tr><td>' + esc(lbl(r.slot, r.subject)) + '</td><td class="t">' + esc(r.time) + '</td><td><span class="chip s-' + esc(r.status) + '">' + esc(r.label) + '</span></td></tr>';
     });
     h += '<tr><td>下校</td><td class="t"></td><td>' + (t.outTime ? '<span class="chip s-">' + esc(t.outTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
+    // 自習コース：その日の提出枚数（本人の申告）
+    if (t.study) h += '<tr><td>提出枚数</td><td class="t">本人の申告</td><td>' + (t.sheets !== null && t.sheets !== undefined ? '<span class="chip s-出">' + esc(t.sheets) + '枚</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
     $('today').innerHTML = h;
   }
 

@@ -25,6 +25,10 @@
   .msg.show { display: block; }
   .msg.ok { background: var(--okbg); color: var(--ok); }
   .msg.warn { background: var(--warnbg); color: var(--warn); }
+  .alert { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--warnbg); color: var(--warn); font-size: 15px; font-weight: 700; line-height: 1.6; }
+  .sheets { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .sheets label { font-weight: 700; font-size: 15px; display: block; margin-bottom: 6px; }
+  .sheets input { width: 90px; font-size: 22px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; text-align: center; }
   .msg.ng { background: var(--ngbg); color: var(--ng); }
   .msg.info { background: #eef2f8; color: var(--sub); }
   .chip { display: inline-block; min-width: 2.6em; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; }
@@ -110,11 +114,16 @@
   <section class="card">
     <label class="label" for="code">4桁のコード</label>
     <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
-    <div class="hint">教室では先生が言う数字、登校・下校は登下校の場所に出ている数字を入れます。数字は1分ごとに変わります。</div>
+    <div class="hint">まず職員室で「登校」。授業では先生が言う数字を入れて「授業に出席」。帰るときは職員室で「下校」。数字は1分ごとに変わります。</div>
     <button id="inBtn" class="btn primary wide">授業に出席</button>
     <div class="btns">
       <button id="arrBtn" class="btn">登校</button>
       <button id="outBtn" class="btn">下校</button>
+    </div>
+    <div id="sheetsBox" class="sheets" hidden>
+      <label for="sheets">今日の提出枚数（下校のときに入力）</label>
+      <div><input id="sheets" type="number" inputmode="numeric" min="0" max="200" placeholder="0"> 枚</div>
+      <div class="hint" id="sheetsNow"></div>
     </div>
     <div id="msg" class="msg"></div>
   </section>
@@ -166,7 +175,7 @@
     } else if (t.next) {
       now = '次は ' + esc(lbl(t.next.slot, t.next.subject)) + '<small>' + esc(t.next.time) + ' 開始（' + esc(t.next.openAt) + ' から登録できます）</small>';
     } else if (t.sat) {
-      now = (t.dayKind === '登校日' ? '今日は登校・下校を記録する日です' : '今日はサタデーコースの日です') + '<small>来たら「登校」を登録してね' + (t.note ? '（' + esc(t.note) + '）' : '') + '</small>';
+      now = t.dayKind === '登校日' ? '' : '今日はサタデーコースの日です' + '<small>来たら「登校」を登録してね' + (t.note ? '（' + esc(t.note) + '）' : '') + '</small>';
     } else if (t.free) {
       now = '今日は自由登校日です' + '<small>来たら「登校」を登録してね' + (t.note ? '（' + esc(t.note) + '）' : '') + '</small>';
     } else if (!t.schoolDay) {
@@ -177,8 +186,12 @@
     } else {
       now = '今日の授業はすべて終わりました';
     }
+    if (t.outAlert) now += '<div class="alert">下校の記録がありません。帰るときは職員室で「下校」を忘れずに登録しましょう。</div>';
     $('now').innerHTML = now;
+    $('now').hidden = !now;
     renderSat(t.sat);
+    $('sheetsBox').hidden = !t.study;
+    $('sheetsNow').textContent = t.study && t.sheets !== null && t.sheets !== undefined ? '登録済み：' + t.sheets + '枚（下校をもう一度登録すると直せます）' : '';
 
     var h = '<tr><td>登校</td><td class="t"></td><td>' + (t.inTime ? '<span class="chip s-出">' + esc(t.inTime) + '</span>' : '<span class="chip s-">－</span>') + '</td></tr>';
     t.rows.forEach(function (r) {
@@ -255,6 +268,7 @@
     } else {
       h += '<div>登校した日数：<b>' + r.days + '日</b></div>';
     }
+    if (r.sheets) h += '<div style="margin-top:6px">提出した課題（本人の申告）：<b>' + r.sheets + '枚</b></div>';
     if (r.comment) h += '<div class="cm"><b>先生から</b>' + esc(r.comment) + '</div>';
     $('report').innerHTML = h + '</section>';
   }
@@ -299,12 +313,18 @@
   function tap(action) {
     var code = $('code').value.replace(/\D/g, '');
     if (code.length !== 4) { showMsg('4桁のコードを入力してください。', 'ng'); $('code').focus(); return; }
-    if (action === 'out' && !confirm('下校を記録しますか？')) return;
+    var q = { fn: 'tap', s: S, action: action, code: code };
+    if (action === 'out') {
+      var study = !$('sheetsBox').hidden, n = $('sheets').value.trim();
+      if (study && n === '') { if (!confirm('今日の提出枚数が入っていません。このまま下校を記録しますか？')) { $('sheets').focus(); return; } }
+      else if (!confirm('下校を記録しますか？' + (study ? '（提出枚数：' + n + '枚）' : ''))) return;
+      if (study && n !== '') q.sheets = n;
+    }
     busy(true); showMsg('送信中…', 'info');
-    api({ fn: 'tap', s: S, action: action, code: code }).then(function (r) {
+    api(q).then(function (r) {
       busy(false);
       showMsg(r.msg, r.ok ? r.kind : 'ng');
-      if (r.ok) { $('code').value = ''; render(r.today); }
+      if (r.ok) { $('code').value = ''; $('sheets').value = ''; render(r.today); }
     }).catch(fail);
   }
 

@@ -264,7 +264,7 @@
           h += '<td class="cell' + (x.manual ? ' man' : '') + '" data-c="' + ci + '" data-s="' + si + '" data-k="' + esc(s.slot) + '" title="' + esc(x.note) + '">' +
             '<span class="chip s-' + esc(x.final) + '">' + LBL[x.final] + '</span>' + extra + '</td>';
         });
-        h += '<td class="sub">' + esc(st.outTime || '') + '</td></tr>';
+        h += '<td class="sub">' + esc(st.outTime || '') + (st.sheets !== null && st.sheets !== undefined ? '<br>提出' + esc(st.sheets) + '枚' : '') + '</td></tr>';
       });
       h += '</table></div></div>';
     });
