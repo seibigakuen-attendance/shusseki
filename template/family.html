@@ -162,35 +162,10 @@
       block('本校の予定', hkOf, '時間・場所などくわしいことは、本校からの案内で確認してください。');
   }
 
-  // サタデーコースの日：当日の締切まで「欠席・午前登校・午後登校」を選んでもらう（締切までは選び直せる）
+  // 当日の回答（欠席・午前登校・午後登校）：保護者用の画面は見るだけ（回答は生徒本人の画面から）
   function renderSat(a) {
-    if (!a) { $('sat').innerHTML = ''; return; }
-    var h = '<div class="sat"><div class="q">今日の予定を教えてください</div>';
-    if (a.open) {
-      h += '<div class="ch">' + a.choices.map(function (c) {
-        return '<button data-sat="' + esc(c) + '"' + (c === a.answer ? ' class="on"' : '') + '>' + esc(c) + '</button>';
-      }).join('') + '</div>';
-      h += a.answer ? '<div class="ans">「' + esc(a.answer) + '」で受け付けています' + (a.by ? '（' + esc(a.by) + 'から）' : '') + '</div>' +
-        '<div class="hint">' + esc(a.deadline) + ' までは選び直せます。</div>'
-        : '<div class="hint">' + esc(a.deadline) + ' までに選んでください。</div>';
-    } else {
-      h += a.answer ? '<div class="ans">「' + esc(a.answer) + '」で受け付けました' + (a.by ? '（' + esc(a.by) + 'から）' : '') + '</div>'
-        : '<div class="hint">回答の時間（' + esc(a.deadline) + ' まで）は終わりました。</div>';
-    }
-    $('sat').innerHTML = h + '</div>';
-    $('sat').querySelectorAll('[data-sat]').forEach(function (b) {
-      b.onclick = function () {
-        var c = b.dataset.sat;
-        if (c === a.answer) return;
-        if (!confirm('「' + c + '」で送りますか？')) return;
-        $('sat').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-        api({ fn: 'sat', f: F, choice: c }).then(function (r) {
-          if (r.today) render(r.today);
-          else renderSat(a);
-          alert(r.msg);
-        }).catch(function (e) { renderSat(a); fail(e); });
-      };
-    });
+    if (!a || !a.answer) { $('sat').innerHTML = ''; return; }
+    $('sat').innerHTML = '<div class="sat"><div class="q">今日の予定（本人の回答）</div><div class="ans">' + esc(a.answer) + '</div></div>';
   }
 
   // 出席状況のお知らせ（毎月20日と学期末に締め、先生の確認のあとに出る）
@@ -213,20 +188,12 @@
     $('report').innerHTML = h + '</section>';
   }
 
+  // お知らせ：保護者用の画面は見るだけ（欠席の連絡は生徒本人の画面から）
   function renderNotices(list) {
     $('notices').innerHTML = (list || []).map(function (n) {
-      var ab = '';
-      if (n.absent) ab = '<div class="ab">' + (n.absent.done ? '<div class="done">欠席の連絡を受け付けました' + (n.absent.by ? '（' + esc(n.absent.by) + 'から）' : '') + '</div>'
-        : n.absent.open ? '<button data-ab="' + esc(n.id) + '">欠席</button><div class="hint">連絡は ' + esc(n.absent.deadline) + ' まで</div>'
-        : '<div class="hint">連絡の締切（' + esc(n.absent.deadline) + '）を過ぎました</div>') + '</div>';
+      var ab = n.absent && n.absent.done ? '<div class="ab"><div class="done">欠席の連絡がありました' + (n.absent.by ? '（' + esc(n.absent.by) + 'から）' : '') + '</div></div>' : '';
       return '<section class="ntc"><div class="tt">' + esc(n.title) + '</div><div class="bd">' + esc(n.body) + '</div>' + ab + '</section>';
     }).join('');
-    $('notices').querySelectorAll('[data-ab]').forEach(function (b) {
-      b.onclick = function () { if (!confirm('欠席の連絡をしますか？')) return; b.disabled = true; absent(b.dataset.ab); };
-    });
-  }
-  function absent(id) {
-    api({ fn: 'absent', f: F, id: id }).then(function (r) { if (r.notices) renderNotices(r.notices); alert(r.msg); }).catch(fail);
   }
 
   function render(t) {
